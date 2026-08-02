@@ -23,7 +23,7 @@ export default async function RosterPage({
   const weekStartISO = toISODate(weekStart);
   const days = getRosterDays(weekStart);
 
-  const [staff, grid, shiftTypes, roles, groups, onCallByDay, shiftUsage, leaveByDay] =
+  const [staff, assignments, shiftTypes, roles, groups, onCallByDay, shiftUsage, leaveByDay] =
     await Promise.all([
     getStaff(),
     getRosterAssignments(weekStartISO, days[6].iso),
@@ -43,7 +43,8 @@ export default async function RosterPage({
       // these bands, a line on the printed sheet).
       staff={activeStaff(staff)}
       days={days}
-      initialGrid={grid}
+      initialGrid={assignments.grid}
+      initialNotes={assignments.notes}
       shiftTypes={shiftTypes}
       roles={roles}
       groups={groups}

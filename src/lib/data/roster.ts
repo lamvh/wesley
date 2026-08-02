@@ -3,7 +3,9 @@ import { getShiftTemplates } from "@/lib/data/staff";
 import { getRosterDays, parseISODate, shiftWeek, toISODate } from "@/lib/mock-data/roster-schedule";
 import {
   rosterCellKey,
+  rosterNoteKey,
   type RosterGrid,
+  type RosterNotes,
   type ShiftType,
   type ShiftUsageByStaff,
 } from "@/types/domain";
@@ -42,26 +44,33 @@ export async function getRosterShiftTypes(): Promise<ShiftType[]> {
 }
 
 // Load all persisted shift assignments whose date falls in [weekStartISO,
-// weekEndISO] and fold them into the grid keyed by staffId::date.
+// weekEndISO] and fold them into the grid keyed by staffId::date, plus each
+// assignment's own note keyed by staffId::date::shiftId.
+//
+// Both come out of the one query on purpose: notes live on the same rows, so a
+// separate reader would re-scan the same week for a column already fetched.
 export async function getRosterAssignments(
   weekStartISO: string,
   weekEndISO: string,
-): Promise<RosterGrid> {
+): Promise<{ grid: RosterGrid; notes: RosterNotes }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("roster_shifts")
-    .select("staff_id,shift_date,shift_id")
+    .select("staff_id,shift_date,shift_id,note")
     .eq("building_id", BUILDING)
     .gte("shift_date", weekStartISO)
     .lte("shift_date", weekEndISO);
   if (error) throw new Error(`Failed to load roster: ${error.message}`);
 
   const grid: RosterGrid = {};
+  const notes: RosterNotes = {};
   for (const r of data ?? []) {
     const key = rosterCellKey(r.staff_id, r.shift_date);
     (grid[key] ??= []).push(r.shift_id);
+    // Empty notes are left out entirely so "has a note" is a plain key check.
+    if (r.note) notes[rosterNoteKey(r.staff_id, r.shift_date, r.shift_id)] = r.note;
   }
-  return grid;
+  return { grid, notes };
 }
 
 // How often each staffer has been given each shift over the USAGE_WEEKS weeks

@@ -114,6 +114,10 @@ export async function saveShiftTemplate(_prev: StaffFormState, fd: FormData): Pr
   });
   if (error) return { error: error.message };
   revalidatePath("/portal/staff");
+  // Templates are the roster picker's whole vocabulary, so the roster has to
+  // see the change too - not only when the form is opened from the roster's own
+  // "+ Ca mới", but any time a template is renamed, recoloured or re-roled.
+  revalidatePath("/portal/roster");
   return {};
 }
 
@@ -123,6 +127,7 @@ export async function deleteShiftTemplate(fd: FormData): Promise<void> {
   const { error } = await supabase.from("shift_templates").delete().eq("id", id);
   if (error) throw new Error(`Failed to remove shift template: ${error.message}`);
   revalidatePath("/portal/staff");
+  revalidatePath("/portal/roster");
 }
 
 export async function saveLeave(_prev: StaffFormState, fd: FormData): Promise<StaffFormState> {

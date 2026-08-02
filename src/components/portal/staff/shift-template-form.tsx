@@ -63,10 +63,16 @@ function Field({
 export function ShiftTemplateForm({
   shift,
   roles,
+  defaultRole,
   onClose,
 }: {
   shift: ShiftTemplate | null;
   roles: RoleDef[];
+  /** Role to preselect when adding (ignored when editing, which keeps the
+   *  template's own role). The roster passes the staffer whose cell the picker
+   *  was opened from: a shift saved under a role that staffer doesn't hold is
+   *  filtered straight back out of the picker it was created from. */
+  defaultRole?: string;
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState(saveShiftTemplate, {});
@@ -77,7 +83,12 @@ export function ShiftTemplateForm({
   // Colour, role and building are swatch/button pickers, not native inputs -
   // tracked in state and mirrored to hidden fields for the form action.
   const [color, setColor] = useState(shift?.color ?? SHIFT_COLORS[0]);
-  const [role, setRole] = useState(shift?.role ?? roles[0]?.name ?? "");
+  // `defaultRole` only applies to a new template, and only when it is a role
+  // that actually exists in the registry.
+  const [role, setRole] = useState(
+    shift?.role ??
+      (defaultRole && roles.some((r) => r.name === defaultRole) ? defaultRole : roles[0]?.name ?? ""),
+  );
   const [building, setBuilding] = useState(shift?.building ?? buildings[0]?.id ?? "");
 
   // Once a submit finishes without an error, the template is saved - close.

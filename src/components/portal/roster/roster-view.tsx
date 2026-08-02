@@ -7,6 +7,7 @@ import { RosterGrid } from "@/components/portal/roster/roster-grid";
 import { DutyRosterModal } from "@/components/portal/roster/duty-roster-modal";
 import { DutyRosterPreview } from "@/components/portal/roster/duty-roster-preview";
 import { StaffForm } from "@/components/portal/staff/staff-form";
+import { ShiftTemplateForm } from "@/components/portal/staff/shift-template-form";
 import {
   dailyTotals,
   rosterWeekTitle,
@@ -18,6 +19,7 @@ import {
   clearRosterCell,
   copyPreviousWeek,
   setOnCallDay,
+  setRosterShiftNote,
   toggleRosterShift,
 } from "@/lib/actions/roster";
 import {
@@ -39,20 +41,33 @@ import type {
   RoleGroup,
   RosterDay,
   RosterGrid as RosterGridState,
+  RosterNotes,
   ShiftType,
   ShiftUsageByStaff,
   StaffRecord,
 } from "@/types/domain";
-import { rosterCellKey } from "@/types/domain";
+import { rosterCellKey, rosterNoteKey } from "@/types/domain";
 
 /** Where the show-times preference is kept, so it survives the remount that
  *  every week change triggers. */
 const SHOW_TIMES_KEY = "wesley.roster.showTimes";
 
+/** Status line after a successful copy. The two halves are counted separately -
+ *  a week can gain on-call days without gaining a single shift (and the other
+ *  way round), and lumping them together would hide which one actually moved. */
+function copiedNote(shifts: number, onCallDays: number, staffId?: string): string {
+  const parts: string[] = [];
+  if (shifts) parts.push(`${shifts} ca`);
+  if (onCallDays) parts.push(`${onCallDays} ngày on-call`);
+  return `Đã chép ${parts.join(" + ")} từ tuần trước${staffId ? " cho nhân viên này" : ""}.`;
+}
+
 interface RosterViewProps {
   staff: StaffRecord[];
   days: RosterDay[];
   initialGrid: RosterGridState;
+  /** per-assignment notes for the visible week, keyed by `rosterNoteKey`. */
+  initialNotes: RosterNotes;
   shiftTypes: ShiftType[];
   roles: RoleDef[];
   groups: RoleGroup[];
@@ -77,6 +92,7 @@ export function RosterView({
   staff,
   days,
   initialGrid,
+  initialNotes,
   shiftTypes,
   roles,
   groups,
@@ -88,6 +104,10 @@ export function RosterView({
 }: RosterViewProps) {
   const router = useRouter();
   const [grid, setGrid] = useState<RosterGridState>(initialGrid);
+  // Seeded state like `grid`, and for the same reason: the view only remounts on
+  // a week change, so a note has to be kept locally to survive the revalidation
+  // its own save triggers.
+  const [notes, setNotes] = useState<RosterNotes>(initialNotes);
   const [openCell, setOpenCell] = useState<string | null>(null);
   const [published, setPublished] = useState(false);
   const [copyNote, setCopyNote] = useState<string | null>(null);
@@ -95,6 +115,11 @@ export function RosterView({
   // while set - StaffForm derives all its state at mount, so switching target
   // means remounting (same idiom the Staff screen uses).
   const [editStaff, setEditStaff] = useState<StaffRecord | null>(null);
+
+  // Role to seed the "add shift template" modal with, or null when it is closed.
+  // Held as the role (not a boolean) so the modal opens on the role of whoever's
+  // cell it was launched from - "" is a valid open state, just unseeded.
+  const [addShiftRole, setAddShiftRole] = useState<string | null>(null);
 
   // Most shift templates are named after their own hours ("6:45 - 15:15",
   // "TL: 16:15 - 22:45"), so the chip's time line just repeats the name. Off by
@@ -140,12 +165,7 @@ export function RosterView({
 
   // On-call options follow the band order, so nurses & HCAs surface first.
   const onCallOptions = bands.flatMap((b) =>
-    b.staff.map((s) => ({
-      value: s.id,
-      label: staffDisplayName(s),
-      initials: s.initials,
-      color: s.color,
-    })),
+    b.staff.map((s) => ({ value: s.id, label: staffDisplayName(s) })),
   );
 
   // Per-staff shift picker: a flat list of shifts filtered to the staffer's own
@@ -186,7 +206,34 @@ export function RosterView({
     return { staffId: key.slice(0, i), dateISO: key.slice(i + 2) };
   };
 
+  // A note annotates one assignment, so dropping the assignment drops the note
+  // with it - the DB row carries both, and `delete` here keeps local state from
+  // resurrecting an old note when the same shift is added back.
+  const forgetNotes = (staffId: string, dateISO: string, shiftIds: string[]) => {
+    if (!shiftIds.length) return;
+    setNotes((prev) => {
+      const next = { ...prev };
+      for (const id of shiftIds) delete next[rosterNoteKey(staffId, dateISO, id)];
+      return next;
+    });
+  };
+
+  const setNote = (key: string, shiftId: string, note: string) => {
+    const { staffId, dateISO } = cellParts(key);
+    const noteKey = rosterNoteKey(staffId, dateISO, shiftId);
+    setNotes((prev) => {
+      const next = { ...prev };
+      if (note) next[noteKey] = note;
+      else delete next[noteKey];
+      return next;
+    });
+    startTransition(() => {
+      void setRosterShiftNote(staffId, dateISO, shiftId, note);
+    });
+  };
+
   const toggleShift = (key: string, shiftId: string) => {
+    const removing = (grid[key] ?? []).includes(shiftId);
     setGrid((prev) => {
       const next = { ...prev };
       const ids = [...(next[key] ?? [])];
@@ -202,16 +249,18 @@ export function RosterView({
     // reopening the cell, which is the rarer path.
     setOpenCell(null);
     const { staffId, dateISO } = cellParts(key);
+    if (removing) forgetNotes(staffId, dateISO, [shiftId]);
     startTransition(() => {
       void toggleRosterShift(staffId, dateISO, shiftId);
     });
   };
 
-  // Pull last week's assignments forward - the whole grid, or one staffer's row
-  // when `staffId` is given. The action returns only what it actually added
-  // (existing shifts are never touched), so merging its result is enough and no
-  // refetch is needed. router.refresh() wouldn't help here anyway: `grid` is
-  // seeded state and the view only remounts when the week changes.
+  // Pull last week's assignments forward - shifts *and* the On call row, for the
+  // whole grid or one staffer's row when `staffId` is given. The action returns
+  // only what it actually added (existing shifts and already-assigned on-call
+  // days are never touched), so merging its result is enough and no refetch is
+  // needed. router.refresh() wouldn't help here anyway: `grid` is seeded state
+  // and the view only remounts when the week changes.
   const copyWeek = (staffId?: string) => {
     setCopyNote(null);
     startTransition(async () => {
@@ -227,14 +276,21 @@ export function RosterView({
           return next;
         });
       }
-      setCopyNote(
-        res.message ??
-          `Đã chép ${res.added.length} ca từ tuần trước${staffId ? " cho nhân viên này" : ""}.`,
-      );
+      if (res.onCallAdded.length) {
+        setOnCallByDay((prev) => {
+          const next = { ...prev };
+          // Only days the server actually filled in come back, but guard anyway:
+          // a day already showing someone must keep them.
+          for (const a of res.onCallAdded) if (!next[a.dateISO]) next[a.dateISO] = a.staffId;
+          return next;
+        });
+      }
+      setCopyNote(res.message ?? copiedNote(res.added.length, res.onCallAdded.length, staffId));
     });
   };
 
   const clearCell = (key: string) => {
+    const cleared = grid[key] ?? [];
     setGrid((prev) => {
       const next = { ...prev };
       delete next[key];
@@ -242,6 +298,7 @@ export function RosterView({
     });
     setOpenCell(null);
     const { staffId, dateISO } = cellParts(key);
+    forgetNotes(staffId, dateISO, cleared);
     startTransition(() => {
       void clearRosterCell(staffId, dateISO);
     });
@@ -299,7 +356,7 @@ export function RosterView({
             variant="outline"
             onClick={() => copyWeek()}
             disabled={isPending}
-            title="Thêm ca của tuần trước vào tuần này (không ghi đè ca đã có)"
+            title="Thêm ca + on-call của tuần trước vào tuần này (không ghi đè ca hay on-call đã có)"
             className="h-auto rounded-[11px] border-line-soft bg-cream-2 px-[15px] py-[9px] text-[14px] font-semibold text-ink-nav hover:bg-cream"
           >
             Copy tuần trước
@@ -350,8 +407,16 @@ export function RosterView({
             setOpenCell(null);
             setEditStaff(s);
           }}
+          notes={notes}
+          onNote={setNote}
           onCopyStaffWeek={(staffId) => copyWeek(staffId)}
           copyPending={isPending}
+          onAddShift={(role) => {
+            // Same as opening the staff form: dismiss the picker so it isn't
+            // left hanging behind the modal.
+            setOpenCell(null);
+            setAddShiftRole(role);
+          }}
         />
       )}
 
@@ -378,6 +443,19 @@ export function RosterView({
           uses, so there is one place editing a staffer is defined. It closes
           itself on a successful save; saveStaff revalidates /portal/roster, so
           a changed name, colour or role band lands back on the grid. */}
+      {/* Add a shift template without leaving the roster. Same modal the Staff
+          screen's Shift-templates tab uses, so a template is defined in one
+          place; saveShiftTemplate revalidates /portal/roster, so the new shift
+          lands in the pickers (shiftTypes is a prop, not seeded state) without
+          losing the grid edits held in local state. */}
+      {addShiftRole !== null && (
+        <ShiftTemplateForm
+          shift={null}
+          roles={roles}
+          defaultRole={addShiftRole}
+          onClose={() => setAddShiftRole(null)}
+        />
+      )}
       {editStaff && (
         <StaffForm
           staff={editStaff}

@@ -6,6 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ShiftType, ShiftUsage } from "@/types/domain";
 import type { RosterPickerGroup } from "@/lib/roster-grouping";
+import {
+  POPOVER_W,
+  ShiftPickerPopover,
+} from "@/components/portal/roster/shift-picker-popover";
 import { cn } from "@/lib/utils";
 
 interface RosterCellProps {
@@ -22,6 +26,12 @@ interface RosterCellProps {
   /** Type of an APPROVED leave request covering this day, if any. Undefined
    *  means the staffer is available. */
   leaveType?: string;
+  /** shiftId -> note, for the shifts assigned in THIS cell only. */
+  notes: Record<string, string>;
+  /** Shift type currently hovered anywhere in the grid, or null. Every chip of
+   *  another type fades out, so one shift's whole week reads at a glance. */
+  hoverShift: string | null;
+  onHoverShift: (shiftId: string | null) => void;
   staffName: string;
   dayLabel: string;
   isOpen: boolean;
@@ -29,57 +39,10 @@ interface RosterCellProps {
   onClose: () => void;
   onToggle: (key: string, id: string) => void;
   onClear: (key: string) => void;
-}
-
-const POPOVER_W = 236;
-
-/** Most shortcut rows to show. Past ~4 the section stops being a shortcut and
- *  just repeats the list underneath it. */
-const MAX_SUGGESTIONS = 4;
-
-// One selectable shift row in the picker. `on` = already assigned to this cell.
-// `count` renders the "×N" tally, set only in the suggestions section.
-function ShiftOption({
-  d,
-  on,
-  count,
-  showTime,
-  onClick,
-}: {
-  d: ShiftType;
-  on: boolean;
-  count?: number;
-  showTime: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={on ? { borderColor: d.border, background: d.tint } : undefined}
-      className={cn(
-        "mb-[5px] flex w-full items-center gap-[9px] rounded-[9px] border px-[9px] py-[7px] text-left",
-        on ? "" : "border-line-divider bg-cream-2",
-      )}
-    >
-      <span style={{ background: d.color }} className="size-[10px] shrink-0 rounded-[3px]" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-bold text-ink">
-          {d.code}
-          {showTime && <span className="font-medium text-ink-faint"> · {d.time}</span>}
-        </span>
-      </span>
-      {count !== undefined && (
-        <span
-          title={`Đã xếp ${count} lần trong 8 tuần trước`}
-          className="shrink-0 text-[11px] font-bold tabular-nums text-ink-faint"
-        >
-          ×{count}
-        </span>
-      )}
-      {on && <span className="text-[14px] font-extrabold text-sage">✓</span>}
-    </button>
-  );
+  onNote: (key: string, shiftId: string, note: string) => void;
+  /** Open the "add shift template" modal from inside the picker, for when the
+   *  shift being rostered doesn't exist as a template yet. */
+  onAddShift: () => void;
 }
 
 // One staff × day cell: shift chips (or a faint "+"), plus a popover shift
@@ -95,6 +58,9 @@ export function RosterCell({
   usage,
   showTimes,
   leaveType,
+  notes,
+  hoverShift,
+  onHoverShift,
   staffName,
   dayLabel,
   isOpen,
@@ -102,32 +68,14 @@ export function RosterCell({
   onClose,
   onToggle,
   onClear,
+  onNote,
+  onAddShift,
 }: RosterCellProps) {
   const tdRef = useRef<HTMLTableCellElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
   const flipRight = colIndex >= 4;
-
-  // Shifts already assigned in THIS cell but not offered by the role-filtered
-  // picker (e.g. the staffer's role changed after the shift was assigned) still
-  // need to appear so they stay visible and can be removed.
-  const shownIds = new Set<string>();
-  for (const g of pickerDefs) for (const rl of g.roles) for (const s of rl.shifts) shownIds.add(s.id);
-  const extras = ids
-    .map((id) => defs[id])
-    .filter((d): d is ShiftType => !!d && !shownIds.has(d.id));
-
-  // "Thường làm": this staffer's most-assigned shifts from earlier weeks, lifted
-  // to the top so the common case doesn't mean walking the Group → Role → shift
-  // tree. Restricted to what the picker actually offers - a shift they used to
-  // work before changing role is history, not a valid suggestion - and to shifts
-  // not already in this cell, since the section is about what to add.
-  const suggestions = usage
-    .filter((u) => shownIds.has(u.shiftId) && !ids.includes(u.shiftId))
-    .slice(0, MAX_SUGGESTIONS)
-    .map((u) => ({ d: defs[u.shiftId], count: u.count }))
-    .filter((s): s is { d: ShiftType; count: number } => !!s.d);
 
   // Anchor the fixed popover to the cell each time it opens, clamped to the
   // viewport so it never overflows an edge.
@@ -189,15 +137,36 @@ export function RosterCell({
         // Skip assignments whose shift type no longer exists (e.g. a template
         // that was deleted) rather than crashing on an undefined def.
         if (!d) return null;
+        const note = notes[id];
+        // Hovering any chip fades every chip of a DIFFERENT shift type across
+        // the whole grid, so this shift's week - which days are still unfilled,
+        // and who is on it - reads without hunting cell by cell.
+        const dimmed = hoverShift !== null && hoverShift !== id;
         return (
           <div
             key={id}
+            onMouseEnter={() => onHoverShift(id)}
+            onMouseLeave={() => onHoverShift(null)}
             style={{ borderColor: d.border, background: d.tint, color: d.color }}
-            className="mb-[3px] block w-full rounded-[7px] border px-[7px] py-1 text-left text-[11.5px] font-bold leading-[1.25]"
+            className={cn(
+              "mb-[3px] block w-full rounded-[7px] border px-[7px] py-1 text-left text-[11.5px] font-bold leading-[1.25] transition-opacity duration-150",
+              dimmed && "opacity-15",
+            )}
           >
             {d.code}
             {showTimes && (
               <div className="text-[10px] font-medium opacity-85">{d.time}</div>
+            )}
+            {/* This assignment's own note. Not clamped to one line: a note is
+                there to be read, and the grid rows are already variable-height
+                (a cell can hold two shifts). `title` covers a long one. */}
+            {note && (
+              <div
+                title={note}
+                className="mt-[2px] border-t border-current/25 pt-[2px] text-[9.5px] font-medium italic leading-[1.3] opacity-90"
+              >
+                {note}
+              </div>
             )}
           </div>
         );
@@ -249,94 +218,21 @@ export function RosterCell({
               style={{ top: pos.top, left: pos.left, width: POPOVER_W }}
               className="fixed z-[60] rounded-[13px] border border-field bg-cream-2 p-[11px] shadow-[0_18px_44px_-14px_rgba(30,28,20,0.42)]"
             >
-              <div className="mb-[9px] flex items-center justify-between">
-                <div className="text-[12.5px] font-bold leading-[1.2] text-ink">
-                  {staffName}
-                  <div className="text-[11px] font-medium text-ink-faint">
-                    {dayLabel}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onClear(cellKey)}
-                  className="px-1 py-[2px] text-[11.5px] font-semibold text-rust"
-                >
-                  Day off
-                </button>
-              </div>
-              {/* Shift options grouped Group -> Role -> shift: a role-group
-                  header, its roles as sub-headers, then each role's shifts
-                  (see rosterPickersFor). */}
-              <div className="max-h-[46vh] overflow-y-auto">
-                {pickerDefs.length === 0 && extras.length === 0 && (
-                  <div className="py-2 text-center text-[11.5px] text-ink-faint">
-                    No shifts available
-                  </div>
-                )}
-                {suggestions.length > 0 && (
-                  <div className="mb-[10px] border-b border-line-divider pb-[8px]">
-                    <div className="mb-[5px] flex items-baseline justify-between gap-2">
-                      <span className="text-[10.5px] font-bold uppercase tracking-[0.04em] text-ink-faint">
-                        Thường làm
-                      </span>
-                      <span className="text-[9.5px] font-medium text-ink-faint">8 tuần qua</span>
-                    </div>
-                    {suggestions.map(({ d, count }) => (
-                      <ShiftOption
-                        key={d.id}
-                        d={d}
-                        on={false}
-                        count={count}
-                        showTime={showTimes}
-                        onClick={() => onToggle(cellKey, d.id)}
-                      />
-                    ))}
-                  </div>
-                )}
-                {pickerDefs.map((group) => (
-                  <div key={group.key} className="mb-[10px]">
-                    <div className="mb-[5px] text-[10.5px] font-bold uppercase tracking-[0.04em] text-ink-faint">
-                      {group.label}
-                    </div>
-                    {group.roles.map((rl) => (
-                      <div key={rl.role || "__none"} className="mb-[6px]">
-                        {rl.label && (
-                          <div className="mb-[4px] pl-[1px] text-[11px] font-semibold text-ink-soft">
-                            {rl.label}
-                          </div>
-                        )}
-                        {rl.shifts.map((d) => (
-                          <ShiftOption
-                            key={d.id}
-                            d={d}
-                            on={ids.includes(d.id)}
-                            showTime={showTimes}
-                            onClick={() => onToggle(cellKey, d.id)}
-                          />
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ))}
-                {/* Assigned in this cell but outside the role-filtered options
-                    (e.g. role changed after assigning) - shown so it can be removed. */}
-                {extras.length > 0 && (
-                  <div className="mb-[10px]">
-                    <div className="mb-[5px] text-[10.5px] font-bold uppercase tracking-[0.04em] text-ink-faint">
-                      Assigned · other roles
-                    </div>
-                    {extras.map((d) => (
-                      <ShiftOption
-                        key={d.id}
-                        d={d}
-                        on
-                        showTime={showTimes}
-                        onClick={() => onToggle(cellKey, d.id)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ShiftPickerPopover
+                cellKey={cellKey}
+                ids={ids}
+                defs={defs}
+                pickerDefs={pickerDefs}
+                usage={usage}
+                showTimes={showTimes}
+                staffName={staffName}
+                dayLabel={dayLabel}
+                notes={notes}
+                onToggle={onToggle}
+                onClear={onClear}
+                onNote={onNote}
+                onAddShift={onAddShift}
+              />
             </div>
           </>,
           document.body,

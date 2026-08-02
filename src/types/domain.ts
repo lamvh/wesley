@@ -375,6 +375,16 @@ export type RosterGrid = Record<string, string[]>;
 export const rosterCellKey = (staffId: string, dateISO: string) =>
   `${staffId}::${dateISO}`;
 
+/** notes["{staffId}::{YYYY-MM-DD}::{shiftId}"] = free-text note for that ONE
+ *  assignment. Keyed per assignment rather than per cell or per shift template:
+ *  a note belongs to the single shift it annotates, not to every cell holding
+ *  that shift. Absent key = no note. */
+export type RosterNotes = Record<string, string>;
+
+/** Key for one assignment's note - the cell key plus the shift it annotates. */
+export const rosterNoteKey = (staffId: string, dateISO: string, shiftId: string) =>
+  `${staffId}::${dateISO}::${shiftId}`;
+
 /** How often one staffer has been given one shift over the lookback window. */
 export interface ShiftUsage {
   shiftId: string;
@@ -392,11 +402,20 @@ export interface RosterCopiedShift {
   shiftId: string;
 }
 
+/** One on-call day created by copying the previous week forward. */
+export interface RosterCopiedOnCall {
+  dateISO: string;
+  staffId: string;
+}
+
 /** Outcome of "copy last week": only the assignments that were actually added,
- *  so the caller can merge them into the grid without a refetch. Shifts the week
- *  already had are left untouched and never appear here. */
+ *  so the caller can merge them into the grid without a refetch. Shifts and
+ *  on-call days the week already had are left untouched and never appear here. */
 export interface RosterCopyResult {
   added: RosterCopiedShift[];
+  /** On-call days the copy filled in — days that already named someone are
+   *  never reassigned, so they are absent here. */
+  onCallAdded: RosterCopiedOnCall[];
   /** Set when nothing was written because of an error or an empty source week. */
   message?: string;
 }

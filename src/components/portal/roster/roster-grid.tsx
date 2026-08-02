@@ -1,13 +1,13 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type {
-  PersonColor,
   RosterDay,
   RosterGrid,
+  RosterNotes,
   ShiftType,
   ShiftUsageByStaff,
   StaffRecord,
 } from "@/types/domain";
-import { rosterCellKey } from "@/types/domain";
+import { rosterCellKey, rosterNoteKey } from "@/types/domain";
 import type { RosterBand, RosterPickerGroup } from "@/lib/roster-grouping";
 import { PersonBadge } from "@/components/shared/person-badge";
 import { RosterCell } from "@/components/portal/roster/roster-cell";
@@ -19,12 +19,11 @@ import {
 import { staffDisplayName } from "@/lib/staff-display";
 import { cn } from "@/lib/utils";
 
-/** One selectable on-call candidate (nurses first, then HCAs, then the rest). */
+/** One selectable on-call candidate (nurses first, then HCAs, then the rest).
+ *  Name only - the row shows no avatar, so initials/colour would be dead data. */
 export interface OnCallOption {
   value: string;
   label: string;
-  initials: string;
-  color: PersonColor;
 }
 
 interface RosterGridProps {
@@ -57,11 +56,22 @@ interface RosterGridProps {
   showTimes: boolean;
   /** Open the staff detail form for this row. */
   onOpenStaff: (staff: StaffRecord) => void;
-  /** Pull just this staffer's shifts forward from last week. */
+  /** Pull just this staffer's shifts - and their own on-call days - forward from
+   *  last week. */
   onCopyStaffWeek: (staffId: string) => void;
   /** True while a copy is in flight, so the row buttons can't stack up. */
   copyPending?: boolean;
+  /** Open the "add shift template" modal from a cell picker, seeded with that
+   *  staffer's role. */
+  onAddShift: (defaultRole: string) => void;
+  /** Per-assignment notes for the whole week, keyed by `rosterNoteKey`. */
+  notes: RosterNotes;
+  onNote: (cellKey: string, shiftId: string, note: string) => void;
 }
+
+/** Shared by every cell with no notes, so those cells keep passing the same
+ *  object identity instead of a fresh `{}` on each render. */
+const NO_NOTES: Record<string, string> = {};
 
 // The weekly scheduler table: navy header, staff rows banded by role group
 // (each band led by a coloured header row), 7 day cells, and a "Staff on duty"
@@ -89,11 +99,30 @@ export function RosterGrid({
   onOpenStaff,
   onCopyStaffWeek,
   copyPending = false,
+  onAddShift,
+  notes,
+  onNote,
 }: RosterGridProps) {
+  // Shift type under the cursor. Kept here rather than in RosterView so a hover
+  // only re-renders the table, not the toolbar/modals above it - and it is pure
+  // presentation, with nothing to persist.
+  const [hoverShift, setHoverShift] = useState<string | null>(null);
+
   // +3: row number, staff name, and the trailing weekly-hours column.
   const colSpan = days.length + 3;
   const paidHoursOf = (shiftId: string) => defs[shiftId]?.paidHours ?? 0;
-  const onCallMeta = Object.fromEntries(onCallOptions.map((o) => [o.value, o]));
+
+  // The week's notes narrowed to one cell, keyed by shift id - that is what the
+  // cell and its picker work in, and it keeps the `rosterNoteKey` composition in
+  // one place instead of every consumer rebuilding the key.
+  const notesFor = (staffId: string, dateISO: string, ids: string[]) => {
+    let out: Record<string, string> | null = null;
+    for (const id of ids) {
+      const note = notes[rosterNoteKey(staffId, dateISO, id)];
+      if (note) (out ??= {})[id] = note;
+    }
+    return out ?? NO_NOTES;
+  };
   // Running row number offset per band, so numbering flows continuously across
   // bands (computed up-front to avoid mutating a counter during render).
   const bandOffsets: number[] = [];
@@ -144,37 +173,27 @@ export function RosterGrid({
                 Nurse / HCA
               </div>
             </td>
-            {days.map((d) => {
-              const meta = onCallMeta[onCallByDay[d.iso] ?? ""];
-              return (
-                <td key={d.iso} className="border-l border-line-divider px-[5px] py-[6px]">
-                  <div className="flex items-center gap-1.5">
-                    {meta ? (
-                      <PersonBadge
-                        initials={meta.initials}
-                        color={meta.color}
-                        className="size-5 rounded-full text-[8.5px]"
-                      />
-                    ) : (
-                      <span className="size-5 shrink-0 rounded-full border border-dashed border-line-strong" />
-                    )}
-                    <select
-                      value={onCallByDay[d.iso] ?? ""}
-                      onChange={(e) => onOnCall(d.iso, e.target.value)}
-                      aria-label={`On call for ${d.dow} ${d.date}`}
-                      className="w-full min-w-0 rounded-[7px] border border-line-soft bg-cream px-1 py-1 text-[11px] font-semibold text-ink outline-none"
-                    >
-                      <option value="">—</option>
-                      {onCallOptions.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </td>
-              );
-            })}
+            {days.map((d) => (
+              <td key={d.iso} className="border-l border-line-divider px-[5px] py-[6px]">
+                {/* No avatar here: the row holds one name per day and the select
+                    already shows it, so a badge only ate the width the name
+                    needed. Staff rows still carry one - there the badge is the
+                    only identifier in the column. */}
+                <select
+                  value={onCallByDay[d.iso] ?? ""}
+                  onChange={(e) => onOnCall(d.iso, e.target.value)}
+                  aria-label={`On call for ${d.dow} ${d.date}`}
+                  className="w-full min-w-0 rounded-[7px] border border-line-soft bg-cream px-1 py-1 text-[11px] font-semibold text-ink outline-none"
+                >
+                  <option value="">—</option>
+                  {onCallOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </td>
+            ))}
             <td className="border-l border-line-divider" />
           </tr>
           {bands.map((band, bi) => (
@@ -232,8 +251,8 @@ export function RosterGrid({
                           type="button"
                           onClick={() => onCopyStaffWeek(st.id)}
                           disabled={copyPending}
-                          title={`Chép ca tuần trước cho ${staffDisplayName(st)}`}
-                          aria-label={`Chép ca tuần trước cho ${staffDisplayName(st)}`}
+                          title={`Chép ca + on-call tuần trước cho ${staffDisplayName(st)}`}
+                          aria-label={`Chép ca và on-call tuần trước cho ${staffDisplayName(st)}`}
                           className="shrink-0 rounded-[7px] border border-line-soft bg-cream-2 px-[7px] py-[3px] text-[12px] font-semibold text-ink-nav opacity-0 transition-opacity hover:bg-cream focus-visible:opacity-100 disabled:cursor-not-allowed group-hover:opacity-100"
                         >
                           ⟲
@@ -253,6 +272,9 @@ export function RosterGrid({
                           usage={shiftUsage[st.id] ?? []}
                           showTimes={showTimes}
                           leaveType={leaveByDay[cellKey]}
+                          notes={notesFor(st.id, d.iso, grid[cellKey] ?? [])}
+                          hoverShift={hoverShift}
+                          onHoverShift={setHoverShift}
                           staffName={staffDisplayName(st)}
                           dayLabel={`${d.dow} ${d.date}`}
                           isOpen={openCell === cellKey}
@@ -260,6 +282,11 @@ export function RosterGrid({
                           onClose={onClose}
                           onToggle={onToggle}
                           onClear={onClear}
+                          onNote={onNote}
+                          // A new template is only useful in this picker if it
+                          // carries a role the staffer holds, so their first
+                          // role seeds the form.
+                          onAddShift={() => onAddShift(st.roles[0] ?? "")}
                         />
                       );
                     })}
