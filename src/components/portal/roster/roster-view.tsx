@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { RosterGrid } from "@/components/portal/roster/roster-grid";
@@ -28,6 +28,7 @@ import {
   shiftRequirementByBand,
 } from "@/lib/roster-grouping";
 import { staffDisplayName } from "@/lib/staff-display";
+import { cn } from "@/lib/utils";
 import { usePersistedToggle } from "@/lib/use-persisted-toggle";
 import {
   DUTY_DEFAULTS,
@@ -121,6 +122,12 @@ export function RosterView({
   // cell it was launched from - "" is a valid open state, just unseeded.
   const [addShiftRole, setAddShiftRole] = useState<string | null>(null);
 
+  // Full-window mode: the roster covers the portal chrome (sidebar + topbar) so
+  // a long staff list is read without the shell eating a third of the screen.
+  // A fixed overlay rather than the Fullscreen API - it needs no permission, it
+  // can't be refused by the browser, and Esc stays ours to handle.
+  const [fullscreen, setFullscreen] = useState(false);
+
   // Most shift templates are named after their own hours ("6:45 - 15:15",
   // "TL: 16:15 - 22:45"), so the chip's time line just repeats the name. Off by
   // default for that reason; a handful do carry a real name ("Chef", "Night",
@@ -150,6 +157,22 @@ export function RosterView({
   const [dutyPreview, setDutyPreview] = useState(initialDutyPreview);
   const [dutyForm, setDutyForm] = useState<DutyForm>({ ...DUTY_DEFAULTS });
   const patchDuty = (patch: Partial<DutyForm>) => setDutyForm((prev) => ({ ...prev, ...patch }));
+
+  // Esc unwinds one layer at a time, innermost first: the open cell picker, then
+  // full-screen mode. While a modal is up it does nothing here - that surface
+  // owns the key, and yanking full screen out from under it would be a surprise.
+  // Re-bound every render on purpose: the handler reads five pieces of state,
+  // and a stale closure would unwind the wrong layer.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (dutyOpen || dutyPreview || editStaff || addShiftRole !== null) return;
+      if (openCell) setOpenCell(null);
+      else if (fullscreen) setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   // Picker vocabulary is the real shift templates. `defs` indexes them by id for
   // the grid cells; the per-cell picker consumes `shiftTypes` via rosterPickersFor.
@@ -305,7 +328,17 @@ export function RosterView({
   };
 
   return (
-    <div className="mx-auto max-w-[1180px]">
+    <div
+      className={cn(
+        // Full width, no 1180px cap: the grid is 7 day columns plus a staff
+        // column, so on a wide screen the cap only made the cells narrower.
+        "w-full",
+        // z-45 sits above the portal chrome (topbar 20, mobile tab bar 30/40)
+        // but below the cell picker (55/60) and the modals (200/400), which
+        // must still open on top of the overlay.
+        fullscreen && "fixed inset-0 z-[45] flex flex-col overflow-hidden bg-cream p-5 max-[860px]:p-3",
+      )}
+    >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-[32px] font-medium text-ink">
@@ -363,6 +396,19 @@ export function RosterView({
           </Button>
           <Button
             variant="outline"
+            onClick={() => setFullscreen((v) => !v)}
+            aria-pressed={fullscreen}
+            title={
+              fullscreen
+                ? "Thoát toàn màn hình (Esc)"
+                : "Phủ toàn cửa sổ — ẩn sidebar và thanh trên để xem được nhiều dòng hơn"
+            }
+            className="h-auto rounded-[11px] border-line-soft bg-cream-2 px-[15px] py-[9px] text-[14px] font-semibold text-ink-nav hover:bg-cream"
+          >
+            {fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => setDutyOpen(true)}
             className="h-auto rounded-[11px] border-line-soft bg-cream-2 px-[15px] py-[9px] text-[14px] font-semibold text-ink-nav hover:bg-cream"
           >
@@ -409,6 +455,10 @@ export function RosterView({
           }}
           notes={notes}
           onNote={setNote}
+          // In the overlay the grid is the flex column's only growing child, so
+          // it fills whatever the header leaves instead of guessing at the
+          // portal chrome's height.
+          scrollClass={fullscreen ? "min-h-0 flex-1" : undefined}
           onCopyStaffWeek={(staffId) => copyWeek(staffId)}
           copyPending={isPending}
           onAddShift={(role) => {

@@ -116,6 +116,20 @@ Two footer rows sit **below the shift list's scroll area**, styled as dashed act
 - One change outside the roster, the same one the staff-form embed needed: `saveShiftTemplate` / `deleteShiftTemplate` (`lib/actions/staff.ts`) previously revalidated only `/portal/staff`, so a template created from the roster never reached the roster. They now revalidate `/portal/roster` too — correct regardless of where the edit was made, since templates are the picker's whole vocabulary. `shiftTypes` is a prop (only `grid` / `onCallByDay` are seeded state), so the new shift lands in the pickers without a remount and without losing unsaved grid edits.
 - Opening it dismisses the picker first, matching how the staff form is opened from a row.
 
+## Full-width grid + full-screen mode (2026-08-03)
+
+Two separate things, both about giving a 7-column × ~38-row table the room it needs:
+
+- **The 1180px cap is gone.** `RosterView`'s wrapper is now plain `w-full`, so the grid spans the whole content area. On a 1600px screen the cap was leaving ~700px of cream either side while the day cells stayed cramped. Only this screen changed; the rest of the portal keeps its own widths.
+- **"Toàn màn hình" toolbar toggle** puts the roster in a `fixed inset-0` overlay over the portal chrome (sidebar + topbar), and back again.
+
+Details worth keeping:
+
+- **A fixed overlay, not the Fullscreen API.** No permission to request, nothing the browser can refuse, and Esc stays ours to handle — the API's own Esc would exit without the app knowing unless a `fullscreenchange` listener kept state in sync.
+- **`z-[45]`** puts the overlay above the portal chrome (topbar `z-20`, mobile tab bar `z-30`, its sheet `z-40`) but **below the cell picker (`z-55`/`z-60`) and the modals (`z-200`/`z-400`)** — those must still open on top of it. Verified by screenshot: the picker dropdown renders over the overlay.
+- **Height comes from flex, not arithmetic.** In-page the grid's scroll box keeps its `max-h-[calc(100vh-230px)]` cap; in the overlay `RosterGrid` takes `scrollClass="min-h-0 flex-1"` and fills whatever the header leaves, so there is no second magic number tracking the chrome's height.
+- **Esc unwinds one layer at a time** — open cell picker first, then full-screen mode — and does nothing while a modal is up, since that surface owns the key and yanking full screen out from under it would be a surprise. The handler is deliberately re-bound each render: it reads five pieces of state and a stale closure would unwind the wrong layer.
+
 ## Hover a shift to trace it across the week (2026-08-03)
 
 Hovering any shift chip fades every chip of a **different** shift type across the whole grid (`opacity-15`, 150ms), leaving that one shift type at full colour on every day and every staff row. The scheduler's two questions — *is this shift covered all week?* and *who is on it?* — become one glance instead of a cell-by-cell scan of a 7-column × ~38-row table where every shift carries its own colour.

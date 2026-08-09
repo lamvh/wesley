@@ -119,6 +119,15 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-08-03** — 🖥️ **Roster admin: bỏ chặn 1180px + nút "Toàn màn hình".** Bạn hỏi bảng roster trong admin đã fullscreen chưa (chưa), rồi chốt làm **cả hai mức**.
+  - **Bỏ `max-w-[1180px]`** ở `RosterView` → lưới trải hết vùng nội dung. Màn 1600px trước đó thừa ~700px hai bên trong khi ô ngày vẫn chật. Chỉ màn này đổi, các màn portal khác giữ nguyên.
+  - **Nút "Toàn màn hình"** → lưới phủ `fixed inset-0` lên cả sidebar + topbar, bấm lại hoặc Esc để thoát.
+  - **Dùng overlay cố định, KHÔNG dùng Fullscreen API** — không phải xin quyền, trình duyệt không từ chối được, và Esc vẫn do mình xử lý (Esc của API sẽ thoát mà app không biết, trừ khi nghe thêm `fullscreenchange`).
+  - **`z-[45]`**: trên topbar (20) + tab bar mobile (30/40), nhưng **dưới picker ô (55/60) và các modal (200/400)** — mấy cái đó vẫn phải mở đè lên overlay được. **Đã chụp ảnh xác nhận** picker nổi đúng trên overlay.
+  - **Chiều cao lấy từ flex, không tính tay**: trong trang thì hộp cuộn vẫn `max-h-[calc(100vh-230px)]`; trong overlay thì `RosterGrid` nhận `scrollClass="min-h-0 flex-1"` và ăn hết phần header chừa lại → không đẻ thêm con số ma thứ hai bám theo chiều cao khung portal.
+  - **Esc gỡ từng lớp một** — picker trước, rồi mới thoát toàn màn hình; đang mở modal thì Esc không làm gì (modal sở hữu phím đó).
+  - **Verify bằng ảnh chụp thật** (harness tạm render nguyên `RosterView` + khối giả lập sidebar/topbar, đã xoá sau khi chụp): trước/sau khi bấm nút, mở picker trong chế độ toàn màn hình, Esc lần 1 → đóng picker mà **vẫn toàn màn hình**, Esc lần 2 → sidebar + topbar quay lại. `tsc`, eslint, `next build` sạch.
+  - File: `roster-view.tsx`, `roster-grid.tsx` (thêm prop `scrollClass`). Docs: [roster-shifts.md](../docs/features/portal/roster-shifts.md).
 - **2026-08-03** — 🔦 **Roster: hover 1 ca → làm mờ mọi ca khác trên toàn lưới.** Bạn yêu cầu để kiểm tra nhanh ca đó cả tuần đã đủ người chưa và ai làm. Hover chip nào thì mọi chip **khác loại ca** mờ còn `opacity-15` (transition 150ms), giữ nguyên màu tất cả chip **cùng loại ca** ở mọi ngày, mọi người → 2 câu hỏi "ca này cả tuần đủ chưa" + "ai làm" gộp thành 1 cái liếc, thay vì dò từng ô trong bảng 7 cột × ~38 dòng mà ca nào cũng có màu riêng.
   - **State đặt ở `RosterGrid`, không phải `RosterView`** → hover chỉ re-render cái bảng, không đụng toolbar/modal phía trên; và đây là state thuần trình bày, không có gì để lưu.
   - **Không làm mờ badge nghỉ phép** — nó cho biết *vì sao* ngày đó không xếp được, đúng thứ cần khi đang kiểm tra độ phủ: thứ Ba trống đọc khác hẳn khi cạnh đó ghi người ta nghỉ phép đã duyệt.

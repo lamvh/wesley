@@ -67,6 +67,8 @@ interface RosterGridProps {
   /** Per-assignment notes for the whole week, keyed by `rosterNoteKey`. */
   notes: RosterNotes;
   onNote: (cellKey: string, shiftId: string, note: string) => void;
+  /** Height utility for the scroll box; defaults to the in-page viewport cap. */
+  scrollClass?: string;
 }
 
 /** Shared by every cell with no notes, so those cells keep passing the same
@@ -102,6 +104,7 @@ export function RosterGrid({
   onAddShift,
   notes,
   onNote,
+  scrollClass,
 }: RosterGridProps) {
   // Shift type under the cursor. Kept here rather than in RosterView so a hover
   // only re-renders the table, not the toolbar/modals above it - and it is pure
@@ -131,7 +134,15 @@ export function RosterGrid({
     return acc + b.staff.length;
   }, 0);
   return (
-    <div className="mt-4 max-h-[calc(100vh-230px)] overflow-auto rounded-[16px] border border-line bg-cream-2">
+    <div
+      className={cn(
+        "mt-4 overflow-auto rounded-[16px] border border-line bg-cream-2",
+        // Height is the caller's call: in the page it is capped against the
+        // viewport minus the portal chrome, in the full-screen overlay it just
+        // takes whatever the flex column leaves it.
+        scrollClass ?? "max-h-[calc(100vh-230px)]",
+      )}
+    >
       <table className="w-full min-w-[898px] table-fixed border-collapse">
         <thead>
           {/* Weekday header sticks to the top of the scroll box so the day each
