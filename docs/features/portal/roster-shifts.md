@@ -13,11 +13,12 @@ Header (title + week nav + **Export duty roster** + Publish) → shift-type lege
 ## Sections & components
 | Section | Component | Notes |
 |---------|-----------|-------|
-| Header | inline in `roster-view` | sub = `{week title} · {n} staff · {n} shifts assigned`; ‹ › week nav (navigate `?week=`, working), **Export duty roster** (opens the duty modal), **Publish roster** → "Published ✓" on click |
+| Header | inline in `roster-view` | sub = `{week title} · {n} staff · {n} shifts assigned`; ‹ › week nav (navigate `?week=`, working), **Nhập từ ảnh** (opens the image-import modal), **Export duty roster** (opens the duty modal), **Publish roster** → "Published ✓" on click |
 | Shift legend | `shift-legend` | one swatch + code + time per shift type - the **real** shift templates (Supabase `shift_templates`, managed in Staff → Shift templates) |
 | Scheduler | `roster-grid` | `<table>` inside a bounded **vertical scroll box** (`max-h`, `overflow-auto`): navy header (# / Staff / 7 days) **sticky at top** + each group's band header row **sticky just below it**, so the weekday and group name stay visible while scrolling · staff rows **banded by role group** (each band led by a coloured header row: group label + member count, in group order, "Unassigned" band last) with continuous row numbering · totals footer "Staff on duty" |
 | Day cell | `roster-cell` | shift chips (code+time, plus that assignment's **note** underneath; hovering one **fades every other shift type grid-wide**) or faint "+"; click opens the dropdown picker (`shift-picker-popover`) — toggle shift types, "Day off" clears, footer rows **"+ Ca mới"** (create a template) and **"✎ Ghi chú"** (per-shift notes). The picker is **portalled to `document.body` (fixed, anchored to the cell)** so the grid's scroll box never clips it; it closes on scroll/resize, and **on picking a shift**. **Role-constrained + grouped:** it only lists shifts whose role shares the staff member's role group, laid out in **Group → Role → shift** sections with headers (see `rosterPickersFor`); a staffer matching no shift falls back to the full list. Leads with a **"Thường làm"** shortcut of that staffer's most-assigned shifts — see below |
 | Empty state | inline in `roster-view` | when no staff exist, a dashed card points to the Staff screen |
+| Image import | `roster-import-modal` → `roster-import-preview` | **Nhập từ ảnh** opens an upload step (≤6 images, ≤5MB each) → `readRosterImages` has `claude-opus-5` read the printed sheet against a catalog of the live staff + templates → a staff × Mon–Sun read-back to check against the photo, with unresolved cells listed separately → `applyRosterImport` writes. Writes into the **week on screen**, never a date read off the photo. See "Bulk-filling a week from a printed sheet" below |
 | Duty roster export | `duty-roster-modal` → `duty-roster-preview` → `duty-sheet-document` | **Export duty roster** opens a config modal (scope: single day / whole week only) → full-screen A4 print preview built from the live grid. Each A4 sheet is the shared **`DutySheetDocument`** (`components/portal/roster/duty-sheet-document.tsx`) — the **same component the public `/today` board renders**, so export and board are pixel-identical. Sheet chrome: navy + gold header rule, centred serif "Duty Roster" title with an italic "Daily staff assignments · MON 13/07/26" subtitle, a **Wesley | The Lodge** building header row, then shifts grouped under **centred band headers**, each band split into **two per-building columns** (Wesley left / The Lodge right) by the building each shift belongs to (`ShiftType.building`, from `shift_templates.building_id`) - empty column shows an em-dash. **Each shift is placed by the group of _its own role_** (`ShiftType.role → RoleDef.groupId → RoleGroup`), **not the staffer's roster band** - a staffer covering a shift outside their band (e.g. a nurse on a kitchen shift) appears under that shift's group. Bands render in group `sortOrder`; a shift whose role maps to no group (or is unrestricted) falls into a trailing **Unassigned** band. **Kitchen is a single band shared across both buildings** (fills the Wesley column, Lodge blank), held separate by `buildDutySheets` (any group whose label matches `isKitchen` from `lib/today-board.ts`) — matching `/today`. Names in caps; a dual-segment shift time prints one line per segment. `window.print()` / native print CSS renders exactly **one A4 page per day** (single-day export no longer spills onto a second page). Deep-linkable via `?duty=1`. Builder: `lib/duty-roster.ts` (`buildDutySheets`, returns `sections` + `kitchen`). **On-call re-added (2026-07-20)** as a read-only strip below the building header - sourced live from the roster grid's per-day on-call row (`onCallByDay`, resolved staff id → name), no separate modal input; **Chef stays dropped** per design v2.5 (never persisted, out of scope). **Default export scope is "day"** (`DUTY_DEFAULTS`, `lib/duty-roster.ts`) - opening the modal and printing without touching the toggle prints the current day only, matching the design source's default. **Eyebrow "Wesley Home & Care"**, **footer** just the date, right-aligned (both live in `DutySheetDocument`). |
 
 ## Data consumed
@@ -44,10 +45,55 @@ Header (title + week nav + **Export duty roster** + Publish) → shift-type lege
 - **Show / hide times:** toolbar **"Hiện giờ / Ẩn giờ"** toggles the time line on chips and in the picker. Off by default, and persisted — see "Shift times are opt-in" below.
 - **Per-band coverage:** each band closes with a **"Ca đã xếp / cần"** row — see "Per-band daily coverage" below.
 - **Approved leave** shows in the day cell as a dashed marker — see "Approved leave on the grid" below.
+- **Nhập từ ảnh** → upload sheet photos → read-back to check → write. Two server actions with a human between them, and the write re-validates every id; see "Bulk-filling a week from a printed sheet" below.
 - **Export duty roster** → config modal → A4 print preview (`window.print()`). Publish flips the button label (no persistence yet).
 
 ## Tokens
 Shift types carry their own `color`/`tint`/`border` (**data** → inline style on chips/legend/picker swatches, sanctioned), set per-template via the swatch picker in Staff → Shift templates (`SHIFT_PALETTE`, `lib/actions/staff.ts`) — each shift template keeps its own distinct color, not derived from role. Table header `bg-navy-deep` + `text-cream`; totals `font-serif`.
+
+## Bulk-filling a week from a printed sheet (2026-09-09)
+
+The weekly roster arrives as a photo/screenshot of the Excel sheet ("STAFF ROSTER 07/09-13/09") — ~150 filled cells. Two ways in, sharing one resolver:
+
+- **Portal → Roster → "Nhập từ ảnh"** (the normal path): upload the photos, Claude reads them, **you check the read-back, then it writes**. No terminal.
+- **`scripts/db/import-roster-week.mts`** (the fallback): a hand-written JSON week file. Useful with no API key, for a week typed from something other than a photo, or to re-apply a corrected file verbatim.
+
+### The in-app flow
+
+1. **Upload** up to 6 images (PNG/JPEG/WebP/GIF, ≤5MB each — the API's own limits). Cropping per band (Nurse / HCA / 2nd staff / Kitchen) reads more reliably than one wide shot.
+2. **Read** — `readRosterImages` (`lib/actions/roster-import.ts`) hands the images plus a **catalog of the live staff and shift templates** to `claude-opus-5` and gets back one record per filled cell. Nothing is written in this step.
+3. **Check** — `RosterImportPreview` re-lays the result as staff × Mon–Sun so it can be compared against the photo, with everything unresolved listed separately in red.
+4. **Write** — `applyRosterImport` upserts `roster_shifts` + `roster_on_call`. A checkbox switches to wiping the week first (re-import of a corrected sheet); the default merges.
+
+**The model answers in short refs (`S01`, `T05`), not in the sheet's wording.** The catalog it receives numbers every staffer and template, and it replies with those refs; the server maps them back to real ids. Matching "The Lodge / Sen 6:45-15:15" to the `TL: Sen 6:45 - 15:15` template is exactly the judgement a model is good at and a string normalizer is bad at, and a two-character ref is far harder to mistranscribe than a uuid. An unmatched cell comes back with `ref: ""` plus the printed text, which then gets one more chance against the name matcher before being reported. The prompt is explicit that an empty ref is better than a forced one — an empty ref reaches the operator, a wrong one silently rosters the wrong person.
+
+**The target week is the week on screen, never a date read off the photo.** The sheet's title carries no year ("07/09-13/09"), so trusting it would let one misread digit fill a week nobody was looking at. The extracted label is displayed next to the target week in the modal header instead, for the operator to eyeball.
+
+**Preview before write is not optional, and the write re-validates.** Vision on a dense hand-annotated sheet is good, not infallible, and a wrong shift sends someone to work at the wrong hour. The plan travels through the client between the two actions, so `applyRosterImport` re-checks every staff id, shift id and date against the DB rather than trusting what came back.
+
+**The result is merged into the grid's own state, not fetched again.** `grid`/`notes` are seeded client state and the view only remounts on a week change, so a `router.refresh()` would leave the grid stale; the modal hands its rows back and `applyImportLocally` folds them in (a "replace" import starts from empty, since those maps only ever hold the visible week).
+
+### Name/shift resolution (`lib/roster-import.ts`, shared by both paths)
+
+Each entry names its staff member and shift **by id or by the text on the sheet** — the image path supplies ids, the CLI path template names — and one resolver handles both, so a name that matches in one path matches in the other. Match keys lowercase and drop everything that is not a letter or digit, so the sheet's `N= 22:45 - 7:15` finds the `N: 22:45 - 7:15` template and en-dashes in `time_label` don't fight typed hyphens (verified: no two of the 38 live templates collide under that key). Staff match on `name` **or** `preferred_name` ("Minn" → Tran Ngoc Minh). Anything matching zero or 2+ rows becomes an issue rather than a guess — and **the CLI collects every issue before writing anything**, because a half-filled week is worse than an empty one. Two live staff share the name "Tran Quynh Trang" and two share "Tien Nguyen", so a CLI week file must name those rows unambiguously ("Ivy Trang"; "Nguyen Manh Tien" by full name). The same cell read twice (two overlapping photos of one sheet) collapses to one row, keeping whichever copy carried a note.
+
+Verified by `scripts/db/verify-roster-import-resolver.mts` against the live staff/templates, read-only: **7/7 PASS** — ids/names/preferred names resolve alike, sheet punctuation is irrelevant, the ambiguous and unknown cases are reported rather than guessed, a duplicate read collapses with its note, weekday columns land on the right dates, and a non-Monday `weekStart` is rejected.
+
+### CLI path
+
+1. Write the week to `scripts/db/roster-weeks/<weekStart>.json` — one entry per staff row, one array of shift-template **names** per weekday column. `weekStart` is the Monday (validated); `buildingId` owns the week (rows may still use Lodge templates).
+2. `npx tsx scripts/db/import-roster-week.mts scripts/db/roster-weeks/<weekStart>.json --dry` — resolves and prints the plan without writing.
+3. Re-run without `--dry` to write; `--replace` wipes that building's week first, the default upserts.
+
+### Sheet conventions worth knowing (they are also in the model's prompt)
+
+- **`TL:` prefix = The Lodge**, not Team Leader — `TL:6:45 - 15:15` on the RN row is the Lodge RN template, `TL:N SHIFT` is `TL: Night shift`. The one genuine team-leader shift is spelled out ("Team Leader 16:00-20:00").
+- **Two shifts in one cell** (`8:00-15:30 TL` + `16:15 -22:45 TL`, or Luna's Saturday) = two entries; the grid stores one row per shift.
+- **A label on top of a shift** ("Orientation", written above `TL:15:00-22:30`) is a per-assignment note → `roster_shifts.note`.
+- **The `On call` header row** is not a shift — it maps to `roster_on_call`.
+- Only **Active** staff are offered to the matcher, matching the grid (a deactivated person holds no roster row). A new hire on the sheet has to exist in `staff` first — "Wei Zhang" (HCA, Wesley) was added on 2026-09-07 for that reason, with a blank week.
+
+Week 2026-09-07 → 2026-09-13 was filled through the CLI path before the in-app path existed: **151 assignments + 7 on-call days, 2 notes**, all names resolved on the first dry run.
 
 ## Approved leave on the grid (2026-07-27)
 

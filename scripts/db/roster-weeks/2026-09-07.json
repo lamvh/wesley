@@ -1,0 +1,111 @@
+{
+  "weekStart": "2026-09-07",
+  "buildingId": "wesley",
+  "onCall": {
+    "Mon": "Siolata", "Tue": "Ivan", "Wed": "Lisa", "Thu": "Rosu",
+    "Fri": "Ivan", "Sat": "Lisa", "Sun": "Siolata"
+  },
+  "assignments": [
+    { "staff": "Siolata", "shifts": {
+      "Mon": ["6:45 - 15:15"], "Tue": ["6:45 - 15:15"], "Wed": ["6:45 - 15:15"],
+      "Thu": ["6:45 - 15:15"], "Fri": ["6:45 - 15:15"] } },
+    { "staff": "Rosu", "shifts": {
+      "Mon": ["TL: 6:45 - 15:15"], "Tue": ["TL: 6:45 - 15:15"], "Wed": ["TL: 6:45 - 15:15"],
+      "Thu": ["TL: 6:45 - 15:15"], "Fri": ["TL: 6:45 - 15:15"] } },
+    { "staff": "Ivan", "shifts": {
+      "Mon": ["14:45 - 23:15"], "Tue": ["14:45 - 23:15"], "Wed": ["14:45 - 23:15"],
+      "Thu": ["14:45 - 23:15"] } },
+    { "staff": "Lisa", "shifts": {
+      "Mon": ["12:30 - 21:00"], "Wed": ["12:30 - 21:00"], "Fri": ["12:30 - 21:00"],
+      "Sat": ["13:30 -22:00"] } },
+    { "staff": "William Dam", "shifts": { "Sat": ["6:00 - 9:00"], "Sun": ["6:00 - 9:00"] } },
+
+    { "staff": "Lusi", "shifts": {
+      "Tue": ["Sen: 6:45 - 15:15"], "Wed": ["Sen: 6:45 - 15:15"], "Thu": ["Sen: 6:45 - 15:15"],
+      "Sat": ["TL: Sen 6:45 - 15:15"] } },
+    { "staff": "Zihao Dong", "shifts": {
+      "Mon": ["N: 22:45 - 7:15"], "Fri": ["N: 22:45 - 7:15"], "Sat": ["N: 22:45 - 7:15"] } },
+    { "staff": "Sadiksha Ale", "shifts": {
+      "Mon": ["TL: Sen 6:45 - 15:15"], "Tue": ["TL: Sen 6:45 - 15:15"],
+      "Thu": ["Sen: 14:30 - 23:00"], "Fri": ["11:30 - 20:00"] } },
+    { "staff": "Weiyi Xia", "shifts": {
+      "Mon": ["Sen: 14:45 - 23:15"], "Sat": ["Sen: 14:45 - 23:15"], "Sun": ["11:30 - 20:00"] } },
+    { "staff": "Asmita Shah Jirel", "shifts": {
+      "Wed": ["TL: Sen 6:45 - 15:15"], "Thu": ["TL: Sen 6:45 - 15:15"], "Fri": ["TL: Sen 6:45 - 15:15"],
+      "Sun": ["TL: Night shift"] } },
+    { "staff": "Minn", "shifts": {
+      "Mon": ["11:30 - 20:00"], "Tue": ["Sen: 14:45 - 23:15"], "Wed": ["Sen: 14:45 - 23:15"],
+      "Thu": ["11:30 - 20:00"], "Fri": ["Sen: 6:45 - 15:15"], "Sun": ["Sen: 6:45 - 15:15"] } },
+    { "staff": "May Lyu", "shifts": {
+      "Mon": ["Sen: 6:45 - 15:15"], "Tue": ["11:30 - 20:00"], "Wed": ["11:30 - 20:00"],
+      "Thu": ["N: 22:45 - 7:15"], "Sat": ["Sen: 6:45 - 15:15"] } },
+    { "staff": "Julia Nguyen", "shifts": {
+      "Mon": ["TL: Night shift"], "Fri": ["TL: Night shift"], "Sun": ["TL: Sen 6:45 - 15:15"] } },
+    { "staff": "David Trung", "shifts": {
+      "Mon": ["CO: 8:00 - 15:30"], "Sun": ["Sen: 14:45 - 23:15"] } },
+    { "staff": "Ivy Trang", "shifts": {
+      "Wed": ["TL: 15:00-22:30"], "Thu": ["TL: 15:00-22:30"], "Fri": ["TL: 15:00-22:30"],
+      "Sat": ["11:30 - 20:00"] } },
+    { "staff": "Tony", "shifts": {
+      "Tue": ["N: 22:45 - 7:15"], "Wed": ["N: 22:45 - 7:15"], "Fri": ["Sen: 14:45 - 23:15"],
+      "Sun": ["N: 22:45 - 7:15"] } },
+    { "staff": "Ken Nguyen", "shifts": {
+      "Mon": ["TL: 15:00-22:30"], "Tue": ["TL: 15:00-22:30"], "Sat": ["TL: 15:00-22:30"],
+      "Sun": ["TL: 15:00-22:30"] } },
+    { "staff": "Mather", "shifts": {
+      "Tue": ["TL: Night shift"], "Wed": ["TL: Night shift"], "Thu": ["TL: Night shift"],
+      "Sat": ["TL: Night shift"] } },
+    { "staff": "Luna Nguyen", "shifts": {
+      "Mon": ["Care no meds: 8:30-12:30"], "Tue": ["Care no meds: 8:30-12:30"],
+      "Wed": ["Care no meds: 8:30-12:30"], "Thu": ["Care no meds: 8:30-12:30"],
+      "Fri": ["Care no meds: 8:30-12:30"],
+      "Sat": ["Care no meds: 8:30-12:30", "TL: 16:15 - 22:45"],
+      "Sun": ["Care no meds: 8:30-12:30"] } },
+    { "staff": "Vimean Pich", "shifts": {
+      "Mon": [{ "shift": "TL: 15:00-22:30", "note": "Orientation" }],
+      "Tue": [{ "shift": "TL: 15:00-22:30", "note": "Orientation" }] } },
+
+    { "staff": "Hong Le", "shifts": {
+      "Mon": ["M + Stock"], "Tue": ["E: 8:30 – 21:00"], "Wed": ["M + Stock"],
+      "Fri": ["M + Stock"], "Sun": ["M + Stock"] } },
+    { "staff": "Duy Nguyen", "shifts": {
+      "Mon": ["E: 8:30 – 21:00"], "Thu": ["E: 8:30 – 21:00"], "Fri": ["E: 8:30 – 21:00"],
+      "Sat": ["E: 8:30 – 21:00"] } },
+    { "staff": "Thanh Ngo", "shifts": {
+      "Wed": ["E: 8:30 – 21:00"], "Sat": ["M: 6:45- 15:15"], "Sun": ["E: 8:30 – 21:00"] } },
+    { "staff": "Ly", "shifts": {
+      "Tue": ["Team Leader: 16:00 - 20:00"], "Thu": ["Team Leader: 16:00 - 20:00"],
+      "Sat": ["Chef"], "Sun": ["Chef"] } },
+    { "staff": "Candy Tian", "shifts": {
+      "Mon": ["A: 12:00 - 22:15"], "Tue": ["A: 14:45 - 22:15"], "Wed": ["A: 14:45 - 22:15"],
+      "Thu": ["A: 12:00 - 22:15"] } },
+    { "staff": "Lan Le", "shifts": { "Mon": ["Night"], "Fri": ["Night"] } },
+    { "staff": "Vo Hoang Lam", "shifts": {
+      "Tue": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"],
+      "Thu": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"],
+      "Sat": ["TL: 8:00 - 15:30"], "Sun": ["Night"] } },
+    { "staff": "Kevil Dat", "shifts": { "Wed": ["Night"], "Thu": ["Night"], "Sat": ["Night"] } },
+    { "staff": "Le Anh Thang", "shifts": {
+      "Mon": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"],
+      "Wed": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"],
+      "Fri": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"],
+      "Sun": ["TL: 8:00 - 15:30", "TL: 16:15 - 22:45"] } },
+    { "staff": "Moon", "shifts": {
+      "Fri": ["A: 14:45 - 22:15"], "Sat": ["A: 14:45 - 22:15"], "Sun": ["A: 14:45 - 22:15"] } },
+    { "staff": "Thu Quyen Ngo", "shifts": {
+      "Tue": ["M: 6:45- 15:15", "Night"], "Thu": ["M: 6:45- 15:15"] } },
+
+    { "staff": "Tran Van Sen", "shifts": {
+      "Mon": ["Chef"], "Tue": ["Chef"], "Wed": ["Chef"], "Thu": ["Chef"], "Fri": ["Chef"] } },
+    { "staff": "Vu Thi Thanh Nga", "shifts": {
+      "Tue": ["KH"], "Thu": ["KH"], "Fri": ["KH"], "Sat": ["KH"] } },
+    { "staff": "Nguyen Manh Tien", "shifts": {
+      "Mon": ["KH"], "Wed": ["KH"], "Thu": ["KH"], "Sun": ["KH"] } },
+    { "staff": "Phi Anh", "shifts": { "Mon": ["KH"], "Tue": ["KH"], "Wed": ["KH"], "Fri": ["KH"] } },
+    { "staff": "Dao Quoc Anh Minh", "shifts": {
+      "Mon": ["KH: 16:00 - 19:00"], "Tue": ["KH: 16:00 - 19:00"], "Wed": ["KH: 16:00 - 19:00"],
+      "Thu": ["KH: 16:00 - 19:00"], "Fri": ["KH: 16:00 - 19:00"], "Sat": ["KH: 16:00 - 19:00"],
+      "Sun": ["KH: 16:00 - 19:00"] } },
+    { "staff": "Nhu Huynh Ngo", "shifts": { "Sat": ["KH"], "Sun": ["KH"] } }
+  ]
+}

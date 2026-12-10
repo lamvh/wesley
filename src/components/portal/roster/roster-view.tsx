@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { RosterGrid } from "@/components/portal/roster/roster-grid";
 import { DutyRosterModal } from "@/components/portal/roster/duty-roster-modal";
 import { DutyRosterPreview } from "@/components/portal/roster/duty-roster-preview";
+import {
+  RosterImportModal,
+  type RosterImportApplied,
+} from "@/components/portal/roster/roster-import-modal";
 import { StaffForm } from "@/components/portal/staff/staff-form";
 import { ShiftTemplateForm } from "@/components/portal/staff/shift-template-form";
 import {
@@ -154,6 +158,7 @@ export function RosterView({
 
   // "Export duty roster" flow: config modal -> full-screen A4 print preview.
   const [dutyOpen, setDutyOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [dutyPreview, setDutyPreview] = useState(initialDutyPreview);
   const [dutyForm, setDutyForm] = useState<DutyForm>({ ...DUTY_DEFAULTS });
   const patchDuty = (patch: Partial<DutyForm>) => setDutyForm((prev) => ({ ...prev, ...patch }));
@@ -312,6 +317,35 @@ export function RosterView({
     });
   };
 
+  // Fold a finished image import into the grid the view is already holding.
+  // `grid`/`notes` only ever contain the visible week, so "replace" starts from
+  // empty rather than filtering by date. On-call days the import read overwrite
+  // what was there (the write upserted them), unlike the shift merge, which
+  // only adds shifts the cell is missing.
+  const applyImportLocally = ({ rows, onCall, replace }: RosterImportApplied) => {
+    setGrid((prev) => {
+      const next: RosterGridState = replace ? {} : { ...prev };
+      for (const r of rows) {
+        const key = rosterCellKey(r.staffId, r.dateISO);
+        const cell = next[key] ?? [];
+        if (!cell.includes(r.shiftId)) next[key] = [...cell, r.shiftId];
+      }
+      return next;
+    });
+    setNotes((prev) => {
+      const next = replace ? {} : { ...prev };
+      for (const r of rows) {
+        if (r.note) next[rosterNoteKey(r.staffId, r.dateISO, r.shiftId)] = r.note;
+      }
+      return next;
+    });
+    setOnCallByDay((prev) => {
+      const next = replace ? {} : { ...prev };
+      for (const o of onCall) next[o.dateISO] = o.staffId;
+      return next;
+    });
+  };
+
   const clearCell = (key: string) => {
     const cleared = grid[key] ?? [];
     setGrid((prev) => {
@@ -409,6 +443,14 @@ export function RosterView({
           </Button>
           <Button
             variant="outline"
+            onClick={() => setImportOpen(true)}
+            title="Tải ảnh bảng roster in ra — Claude đọc ảnh, bạn duyệt lại rồi mới ghi vào tuần này"
+            className="h-auto rounded-[11px] border-line-soft bg-cream-2 px-[15px] py-[9px] text-[14px] font-semibold text-ink-nav hover:bg-cream"
+          >
+            Nhập từ ảnh
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => setDutyOpen(true)}
             className="h-auto rounded-[11px] border-line-soft bg-cream-2 px-[15px] py-[9px] text-[14px] font-semibold text-ink-nav hover:bg-cream"
           >
@@ -470,6 +512,22 @@ export function RosterView({
         />
       )}
 
+      {/* Fill the whole week off a photo of the printed sheet. It writes through
+          the server action and then refreshes, rather than merging into `grid`
+          like the per-cell edits do: an import touches most of the week at
+          once, and re-reading the week is cheaper to trust than replaying a
+          hundred rows into seeded client state. */}
+      <RosterImportModal
+        open={importOpen}
+        weekStartISO={weekStartISO}
+        weekTitle={weekTitle}
+        onClose={() => setImportOpen(false)}
+        onApplied={(message, applied) => {
+          setImportOpen(false);
+          applyImportLocally(applied);
+          setCopyNote(message);
+        }}
+      />
       <DutyRosterModal
         open={dutyOpen}
         form={dutyForm}
