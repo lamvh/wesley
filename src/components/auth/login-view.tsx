@@ -6,10 +6,11 @@ import Link from "next/link";
 import { Icon } from "@/components/shared/icons";
 import { signIn } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 type Audience = "staff" | "family";
 
-// Mobile-first login backed by Supabase Auth. A successful sign-in redirects
+// Mobile-first login (demo mode: in-memory accounts, see src/lib/db/mock). A successful sign-in redirects
 // to the page the user was headed for (?next=), else the portal (staff) or
 // family portal. Audience preselect via ?as=family.
 export function LoginView() {
@@ -58,9 +59,7 @@ export function LoginView() {
       <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center">
         {/* Brand */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="flex size-14 items-center justify-center rounded-[15px] bg-navy font-serif text-[30px] font-semibold text-gold">
-            W
-          </span>
+          <BrandLogo size={96} priority />
           <h1 className="mt-4 font-serif text-[30px] font-medium leading-[1.05] text-ink">
             Welcome back
           </h1>

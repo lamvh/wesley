@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { saveProduct } from "@/lib/actions/stock";
 import type { Product, Provider } from "@/types/domain";
+import { STOCK_STORES, type StockStore } from "@/lib/stock-stores";
 
 const CATEGORIES = [
   "Clinical & PPE",
@@ -61,10 +62,13 @@ function Field({
 export function StockItemForm({
   product,
   providers,
+  defaultStore,
   onClose,
 }: {
   product: Product | null;
   providers: Provider[];
+  /** Store a NEW item is filed under: the one currently on screen. */
+  defaultStore: StockStore;
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState(saveProduct, {});
@@ -115,15 +119,28 @@ export function StockItemForm({
 
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-[6px]">
+              <span className={labelCls}>Store</span>
+              <select name="store" defaultValue={product?.store ?? defaultStore} className={fieldCls}>
+                {STOCK_STORES.map((s) => (
+                  <option key={s.id} value={s.id}>Kho {s.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-[6px]">
               <span className={labelCls}>Category</span>
-              <select name="category" defaultValue={product?.cat ?? CATEGORIES[0]} className={fieldCls}>
+              <select
+                name="category"
+                defaultValue={product?.cat ?? STOCK_STORES.find((s) => s.id === defaultStore)?.defaultCategory ?? CATEGORIES[0]}
+                className={fieldCls}
+              >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
             </label>
-            <Field label="Unit" name="unit" defaultValue={product?.unit} placeholder="boxes, packs…" />
           </div>
+
+          <Field label="Unit" name="unit" defaultValue={product?.unit} placeholder="boxes, packs…" />
 
           <div className="grid grid-cols-2 gap-4">
             <Field label="On hand" name="qty" type="number" min="0" defaultValue={product?.qtyNow ?? 0} />

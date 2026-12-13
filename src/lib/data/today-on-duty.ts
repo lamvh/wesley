@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { TodayDutyRow } from "@/types/domain";
 
 // Public board data via the SECURITY DEFINER rpc (anon-callable). Returns today's

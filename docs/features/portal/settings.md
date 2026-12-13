@@ -12,7 +12,7 @@ One row per hideable screen (`hideableScreens()` in `lib/portal-nav.ts` = `PORTA
 
 **Switching a screen off is a real off, not an unlinked page:**
 - Dropped from the sidebar and from the mobile tab bar + More sheet (`hiddenScreens` prop, threaded from `app/portal/layout.tsx`).
-- Route closed in `lib/supabase/middleware.ts` - `pathname === href || pathname.startsWith(href + "/")`, so sub-routes go too (hiding Residents also closes `/portal/residents/ada-lovelace`). Enforced in middleware rather than per page so a screen added later can't ship without its guard.
+- Route closed in `src/app/portal/layout.tsx` (redirect → `/portal`) - `pathname === href || pathname.startsWith(href + "/")`, so sub-routes go too (hiding Residents also closes `/portal/residents/ada-lovelace`). Middleware passes the pathname via the `x-portal-pathname` header. Enforced in the shared layout rather than per page so a screen added later can't ship without its guard. (Moved out of middleware 2026-12-11: in demo mode middleware can't read the in-memory DB.)
 - Nothing is deleted. Switching back on restores the screen exactly.
 
 `ALWAYS_VISIBLE` (`/portal`, `/portal/settings`) is refused at three layers - the panel never lists them, the action rejects them, and the reader filters stale rows - because the dashboard is where a closed route redirects and Settings holds the switch: hiding either would strand a super_admin with no way back.

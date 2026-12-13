@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { signOut as signOutAction } from "@/lib/actions/auth";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 // Shown when someone is signed in but has no active app_users assignment -
 // "only assigned users are shown". Rendered by PortalLayout in place of the
@@ -16,7 +17,7 @@ export function AccessPending({
   const router = useRouter();
 
   async function signOut() {
-    await createClient().auth.signOut();
+    await signOutAction();
     router.replace("/login");
     router.refresh();
   }
@@ -24,9 +25,7 @@ export function AccessPending({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-cream px-5 text-center">
       <div className="w-full max-w-[420px]">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-[15px] bg-navy font-serif text-[30px] font-semibold text-gold">
-          W
-        </span>
+        <BrandLogo size={88} priority className="mx-auto" />
         <h1 className="mt-5 font-serif text-[26px] font-medium text-ink">
           {suspended ? "Account suspended" : "Access not set up yet"}
         </h1>

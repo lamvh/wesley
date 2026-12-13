@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { User, UserRole, UserStatus } from "@/types/domain";
 
 // Avatar accents cycled by row order (the DB has no colour column).

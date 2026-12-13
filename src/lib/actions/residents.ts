@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { slugify, initials } from "@/lib/utils";
 import { getRoomNumbers } from "@/lib/data/rooms";
 

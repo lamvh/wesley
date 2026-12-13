@@ -22,7 +22,7 @@ export default async function ResidentsPage() {
             <TierFilterPills />
             <Link
               href="/portal/residents/new"
-              className="rounded-[11px] bg-navy px-4 py-[9px] text-[14px] font-semibold text-cream hover:bg-navy/90"
+              className="shrink-0 whitespace-nowrap rounded-[11px] bg-navy px-4 py-[9px] text-[14px] font-semibold text-cream hover:bg-navy/90"
             >
               + Admit
             </Link>

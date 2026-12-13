@@ -1,8 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/current-user";
+import { createClient } from "@/lib/db/server";
+import { getCurrentUser } from "@/lib/db/current-user";
 import type { MovementDest } from "@/types/domain";
+import { toStockStore } from "@/lib/stock-stores";
 
 const BUILDING = "wesley";
 export interface StockFormState { error?: string }
@@ -13,7 +14,7 @@ export async function saveProduct(_p: StockFormState, fd: FormData): Promise<Sto
   const id = str(fd, "id");
   const name = str(fd, "name");
   if (!name) return { error: "Name is required." };
-  const fields = { name, category: str(fd, "category") || "Other", unit: str(fd, "unit") || null,
+  const fields = { name, store: toStockStore(str(fd, "store")), category: str(fd, "category") || "Other", unit: str(fd, "unit") || null,
     price: num(fd, "price"), provider_id: str(fd, "provider") || null, par: num(fd, "par") };
   const supabase = await createClient();
   const pid = id || `p-${Date.now()}`;

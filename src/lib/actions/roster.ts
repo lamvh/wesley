@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { getRosterDays, parseISODate, shiftWeek } from "@/lib/mock-data/roster-schedule";
 import type { RosterCopiedOnCall, RosterCopyResult } from "@/types/domain";
 

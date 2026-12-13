@@ -54,7 +54,7 @@ export function ResidentsDirectory({
           No residents recorded in this home yet.
         </p>
       ) : (
-        <div className="mt-[18px] grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-[18px] grid grid-cols-1 gap-[14px] max-sm:gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((resident) => (
             <ResidentCard key={`${resident.buildingId}-${resident.slug}`} resident={resident} />
           ))}

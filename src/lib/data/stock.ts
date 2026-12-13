@@ -1,5 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { Provider, Product, StockMovement, Order, MovementDir } from "@/types/domain";
+import { toStockStore } from "@/lib/stock-stores";
 
 const BUILDING = "wesley";
 
@@ -19,12 +20,12 @@ export async function getProviders(): Promise<Provider[]> {
 export async function getProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("products")
-    .select("id,name,category,unit,price,provider_id,par,stock_levels(qty_now)")
+    .select("id,name,store,category,unit,price,provider_id,par,stock_levels(qty_now)")
     .eq("building_id", BUILDING).order("name");
   if (error) throw new Error(`Failed to load products: ${error.message}`);
   return (data ?? []).map((r) => {
     const lvl = Array.isArray(r.stock_levels) ? r.stock_levels[0] : r.stock_levels;
-    return { id: r.id, name: r.name, cat: r.category, unit: r.unit ?? "",
+    return { id: r.id, name: r.name, store: toStockStore(r.store), cat: r.category, unit: r.unit ?? "",
       price: Number(r.price), prov: r.provider_id ?? "", par: r.par,
       qtyNow: lvl?.qty_now ?? 0 };
   });

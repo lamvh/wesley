@@ -474,6 +474,8 @@ export interface Provider {
 export interface Product {
   id: string;
   name: string;
+  /** Which store holds it - see lib/stock-stores.ts. */
+  store: import("@/lib/stock-stores").StockStore;
   cat: string;
   unit: string;
   price: number;

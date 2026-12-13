@@ -10,6 +10,7 @@ import { PORTAL_NAV, PORTAL_ADMIN_NAV, isNavActive, type PortalNavItem } from "@
 import { Icon } from "@/components/shared/icons";
 import { PersonBadge } from "@/components/shared/person-badge";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 function NavLink({
   item,
@@ -76,8 +77,8 @@ export function PortalSidebar({
       )}
     >
       <div className={cn("flex items-center gap-[11px] px-2 pb-4 pt-[6px]", collapsed && "justify-center px-0")}>
-        <Link href="/" className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-bronze font-serif text-[20px] font-semibold text-navy-deep">
-          W
+        <Link href="/" aria-label="Website home" className="shrink-0">
+          <BrandLogo size={40} priority className="ring-1 ring-gold/40" />
         </Link>
         {!collapsed && (
           <Link href="/" className="flex-1 leading-[1.1]">

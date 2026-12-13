@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/shared/icons";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 const NAV = [
   { href: "/our-rooms", label: "Our rooms" },
@@ -22,9 +23,7 @@ export function SiteNav() {
     <header className="sticky top-0 z-40 border-b border-line/90 bg-cream/[0.86] backdrop-blur-md">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-5 px-7 py-[15px] max-sm:px-4">
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <span className="flex size-10 items-center justify-center rounded-[11px] bg-navy font-serif text-[22px] font-semibold text-gold">
-            W
-          </span>
+          <BrandLogo size={48} priority />
           <span className="leading-[1.05]">
             <span className="block font-serif text-[19px] font-semibold text-ink">
               Wesley

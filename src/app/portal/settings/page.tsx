@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { PortalPageHeader } from "@/components/shared/portal-page-header";
 import { ScreenVisibilityPanel } from "@/components/portal/settings/screen-visibility-panel";
 import { getHiddenScreens } from "@/lib/data/screen-visibility";
-import { getCurrentUser, isSuperAdmin } from "@/lib/supabase/current-user";
+import { getCurrentUser, isSuperAdmin } from "@/lib/db/current-user";
 
 // Super-admin settings. Currently one panel - which portal screens are switched
 // on - and the home for further instance-wide switches as they arrive.

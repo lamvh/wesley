@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db/admin";
 import { requireAdmin, type MutateUserState } from "@/lib/actions/users";
 
 // Renames an account role's display label (public.roles.label). The role id

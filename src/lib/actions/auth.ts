@@ -1,13 +1,13 @@
 "use server";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/db/server";
+import { createAdminClient } from "@/lib/db/admin";
 import { normalizeUsername, resolveAuthEmail } from "@/lib/validation/username";
 
 export interface SignInState { error?: string; ok?: boolean }
 
 const GENERIC = "Sai thông tin đăng nhập.";
 
-// Resolves a username-or-email identifier to the account's Supabase login email
+// Resolves a username-or-email identifier to the account login email
 // (server-side, since anonymous users cannot read app_users), then signs in on
 // the SSR client so the session cookie is set. Every failure returns the same
 // generic message to avoid revealing whether an account exists.
@@ -44,4 +44,10 @@ export async function signIn(
   if (error) return { error: GENERIC };
 
   return { ok: true };
+}
+
+// Clears the session cookie. Called from the portal top bar and AccessPending.
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
 }

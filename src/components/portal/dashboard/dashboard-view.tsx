@@ -77,8 +77,9 @@ function DashboardBody({
         }
       />
 
+      {/* Two up on phones; an odd last tile spans the row. */}
       {kpis.length > 0 && (
-        <div className="mt-[26px] grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="mt-[26px] grid grid-cols-2 gap-4 max-sm:gap-3 md:grid-cols-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">
           {kpis.map((kpi) => (
             <KpiCard key={kpi.label} kpi={kpi} />
           ))}

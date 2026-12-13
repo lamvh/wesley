@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 const COLUMNS = [
   {
@@ -13,9 +14,7 @@ export function SiteFooter({ blurb }: { blurb: string }) {
       <div className="mx-auto grid max-w-[1200px] grid-cols-[1.6fr_1fr_1fr] gap-9 px-7 pb-[30px] pt-14 max-md:grid-cols-2">
         <div>
           <div className="flex items-center gap-[11px]">
-            <span className="flex size-9 items-center justify-center rounded-[10px] bg-navy font-serif text-[20px] text-gold">
-              W
-            </span>
+            <BrandLogo size={44} className="ring-1 ring-gold/40" />
             <span className="font-serif text-[18px] text-cream">
               Wesley Home &amp; Care
             </span>

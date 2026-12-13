@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { initials } from "@/lib/utils";
 import type { Birthday, Resident } from "@/types/domain";
 

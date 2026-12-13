@@ -3,19 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/shared/icons";
-import { createClient } from "@/lib/supabase/client";
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { signOut as signOutAction } from "@/lib/actions/auth";
 
 export function PortalTopbar() {
   const router = useRouter();
 
   async function signOut() {
-    await createClient().auth.signOut();
+    await signOutAction();
     router.replace("/login");
     router.refresh();
   }
 
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-5 border-b border-line bg-cream/90 px-[30px] py-[13px] backdrop-blur-sm max-md:flex-wrap max-md:gap-y-[10px]">
+    <header className="sticky top-0 z-20 flex items-center gap-5 border-b border-line bg-cream/90 px-[30px] py-[13px] backdrop-blur-sm max-[860px]:px-4 max-[860px]:py-[10px] max-md:flex-wrap max-md:gap-y-[10px]">
+      {/* Phones/tablets have no sidebar, so the topbar carries the brand. */}
+      <Link
+        href="/portal"
+        aria-label="Portal home"
+        className="hidden items-center gap-[10px] max-[860px]:flex"
+      >
+        <BrandLogo size={34} />
+        <span className="font-serif text-[18px] font-semibold text-ink">Wesley</span>
+      </Link>
       <div className="tb-search flex w-full max-w-[360px] flex-1 items-center gap-[10px] rounded-[11px] border border-line bg-cream-2 px-[14px] py-[8px] transition-colors focus-within:border-navy focus-within:bg-cream-3 max-sm:hidden">
         <Icon name="search" size={18} className="shrink-0 text-search-placeholder" />
         <input

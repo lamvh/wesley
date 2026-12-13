@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { RoleDef, RoleGroup } from "@/types/domain";
 
 const BUILDING = "wesley";

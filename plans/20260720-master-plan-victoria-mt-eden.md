@@ -1,7 +1,7 @@
 # Wesley · Victoria at Mt Eden — Plan tổng
 
 Điểm truy cập duy nhất theo dõi mọi luồng công việc. Mỗi mục có **trạng thái** và link tới plan/spec chi tiết.
-Cập nhật lần cuối: **2026-07-27**.
+Cập nhật lần cuối: **2026-12-14**.
 
 ## Chú thích trạng thái
 
@@ -29,6 +29,14 @@ Chi tiết từng luồng → xem **Track log** bên dưới. Việc chưa xong 
 
 > Chỉ liệt kê việc **chưa xong**. Mọi mục đã hoàn thành đã chuyển xuống **Track log**.
 > Migration + verify DB do **bạn tự chạy manual**.
+
+### ⓪ DB chuyển sang AWS — 🟡 đang demo bằng mock (2026-12-11)
+
+- **Supabase đã ngắt.** App chạy trên mock DB in-memory, gần như **rỗng** (2 home + staff/shift/1 tuần roster + 30 room/30 resident + kho 2 phần demo + 1 tài khoản super_admin cấu hình qua env `ADMIN_*`, mặc định `admin` / `demo1234`). Mất dữ liệu khi restart server. Chi tiết: [demo-mode-mock-database.md](../docs/demo-mode-mock-database.md).
+- [x] **Schema gộp 1 file:** `db/init.sql` (Postgres 14+, bỏ RLS/auth/storage của Supabase) thay cho 31 migration đã xoá (2026-12-14).
+- [ ] Nối AWS DB + auth thật: thay `src/lib/db/{server,admin,middleware}.ts` + `actions/auth.ts`, xoá `src/lib/db/mock/`.
+- [ ] Port `scripts/db/*` (đang trỏ Supabase) hoặc bỏ. Gỡ `@supabase/*` khỏi `package.json` khi xong.
+- Các mục SQL ①/③/④ bên dưới gắn với Supabase cũ → **không còn áp dụng** (migration đã xoá, schema mới = `db/init.sql`).
 
 ### ① SQL — ⚠️ cần bạn chạy (theo thứ tự)
 
@@ -119,6 +127,13 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-14** — 📱 **Tối ưu mobile (dùng chính trên điện thoại)** + 🎨 **logo mới**. Logo Wesley Home & Care (huy hiệu tròn navy/gold) thay chữ "W" ở mọi nơi: `public/brand/wesley-logo.png`, `BrandLogo` (`components/shared/brand-logo.tsx`), favicon/icon/apple-icon; topbar mobile có logo + "Wesley". Mobile: hết tràn ngang ở mọi trang (utility `.tab-track` cho tab Stock/Staff/Users + toolbar Roster), KPI 2 cột, dòng kho xuống 2 dòng với nút 40px, thẻ resident gọn, "+ Admit" không gãy dòng, pill role không gãy. Verify: 390×844, `scrollWidth == innerWidth` trên 6 trang; tsc + eslint sạch. Còn lại: lưới roster trên phone chỉ thấy ~1 ngày (cột staff rộng) — thiết kế roster nhắm tablet toàn màn hình.
+- **2026-12-14** — 🗄️ **Xoá toàn bộ `supabase/migrations/` (31 file), thay bằng 1 file `db/init.sql`** để init DB mới trên AWS. Là trạng thái CUỐI của 31 migration: 22 bảng, 6 function (stock movement, approve leave, rename role, today on duty/on call), index/unique giữ nguyên. Bỏ phần riêng Supabase: FK `auth.users`, RLS + grant anon/authenticated, storage bucket. Seed tham chiếu: 7 roles, ma trận quyền (308 dòng), 2 buildings, `site_content`. Không chạy thử được (máy không có Postgres/Docker, sandbox chặn mạng) → chỉ kiểm tra cấu trúc bằng script (ngoặc cân, không forward-ref, 308 quyền).
+- **2026-12-14** — 📦 **Tồn kho: chia 2 kho Medical care / General use + mock data kho.** Mỗi product thuộc 1 kho (`products.store`, migration `0031_products_store.sql`, `src/lib/stock-stores.ts`). Trang Stock có switcher 2 kho (số item + số dưới par); cả 4 tab (Inventory, Stock in/out, Place order, Providers) scope theo kho đang chọn, đổi kho thì xoá giỏ đặt hàng; form item có chọn Store (mặc định kho đang xem, category mặc định theo kho). Provider dùng chung. Seed `mock-seed-stock.ts`: 4 provider, 12 item Medical + 10 General (~nửa dưới par), sổ nhập/xuất 14 ngày khớp tồn hiện tại, 2 đơn đã đặt. Verify qua browser: đổi kho, thêm item vào General, nhập kho, auto-fill + Place order (On order 2 → 7). `tsc`/eslint sạch. Doc: [stock-supplies.md](../docs/features/portal/stock-supplies.md).
+- **2026-12-11** — 🏠 **Mock 30 room + 30 resident** (`mock-seed-rooms-residents.ts`): Wesley 20 phòng (101–110, 201–210), Lodge 10 (L1–L10), mỗi phòng 1 resident (Occupied), NHI đúng format, unique slug/NHI như DB thật. `SEED_VERSION` = 5. Verify: `/portal/rooms`, `/portal/residents` (30 in care), detail resident/room đều 200 và hiện đúng dữ liệu.
+- **2026-12-11** — 📅 **Roster demo full tuần:** 10 staff × 7 ngày = 70 ca, mọi band đủ chỉ tiêu (Grace/Thang → Carer). Thêm `SEED_VERSION` để server đang chạy tự seed lại khi đổi seed (không cần restart). Lưu ý: bấm vào ô có ca trên lưới = xoá ca (toggle) — 2 ca "mất" lúc đầu là do vậy, không phải bug.
+- **2026-12-11** — 👥 **Mock seed staff + shift + 1 tuần roster.** `mock-seed-staff-roster.ts`: 4 band, 6 role (có rate), 10 staff Wesley, 8 shift template (6 Wesley + 2 Lodge), roster tuần hiện tại (giờ Auckland, T2–CN, 52 ca) + on-call mỗi ngày. Verify: script đếm đúng số dòng, RPC `today_on_duty` ra 7 dòng hôm nay.
+- **2026-12-11** — 🔌 **Ngắt Supabase, chạy demo bằng mock DB rỗng** (chuẩn bị chuyển DB sang AWS). Mock client in-memory tương thích API supabase-js (`src/lib/db/mock/`) → layer `data/*` + `actions/*` giữ nguyên, chỉ đổi import `@/lib/supabase/*` → `@/lib/db/*`. Port 6 RPC sang JS. Session = cookie `wesley_demo_session`; middleware chỉ check cookie, guard "ẩn màn hình" chuyển sang `portal/layout.tsx`. Sign-out qua server action (bỏ browser client). Tài khoản login cấu hình qua env `ADMIN_USERNAME/PASSWORD/EMAIL/NAME`. Verify: smoke test mock (14 case) pass, `tsc`/eslint sạch, tất cả route `/portal/*` 200, login → portal → sign out qua browser OK.
 - **2026-09-09** — 📸 **Roster: nhập cả tuần từ ảnh ngay trong portal (nút "Nhập từ ảnh"), không cần terminal.** Bạn yêu cầu "quăng hình lên là ra roster luôn". Chốt 2 quyết định trước khi code: dùng **Claude (Anthropic API)** đọc ảnh, và **preview rồi mới ghi** (không ghi thẳng).
   - **Luồng:** upload ≤6 ảnh (≤5MB/ảnh) → `readRosterImages` gọi `claude-opus-5` đọc bảng → bảng đối chiếu nhân viên × Mon–Sun để bạn soi lại với ảnh → `applyRosterImport` ghi `roster_shifts` + `roster_on_call`. Có checkbox "xoá hết ca tuần này trước khi ghi" (mặc định là merge).
   - **Model trả về ref ngắn (`S01`, `T05`), không trả về chữ trên bảng.** Prompt kèm catalog toàn bộ staff + shift template đang có, model chọn ref. Ghép "The Lodge / Sen 6:45-15:15" → template `TL: Sen 6:45 - 15:15` đúng là việc model giỏi mà normalizer dở; và ref 3 ký tự khó chép sai hơn uuid nhiều. Ref rỗng → fallback khớp theo tên → không được thì báo cho người dùng. Prompt nói rõ **thà để trống hơn đoán bừa**: ref rỗng thì bạn thấy, ref sai thì âm thầm xếp sai người.

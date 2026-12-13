@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { ALWAYS_VISIBLE } from "@/lib/portal-nav";
 
 // Which portal screens an admin has switched off (public.screen_visibility).

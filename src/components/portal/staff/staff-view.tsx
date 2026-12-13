@@ -233,13 +233,13 @@ export function StaffView({
         }
       />
 
-      <div className="mt-[22px] grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+      <div className="mt-[22px] grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-3">
         {kpis.map((kpi) => (
           <KpiCard key={kpi.label} kpi={kpi} />
         ))}
       </div>
 
-      <div className="mt-5 inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1">
+      <div className="mt-5 tab-track inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1">
         {TABS.map((t) => (
           <button
             key={t.key}

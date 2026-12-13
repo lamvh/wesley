@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { Kpi } from "@/types/domain";
 
 // Live dashboard KPIs. The dashboard is the whole-organisation view, so

@@ -19,6 +19,8 @@ import { ItemHistoryModal } from "@/components/portal/stock/item-history-modal";
 import { ConfirmDeleteModal } from "@/components/portal/stock/confirm-delete-modal";
 import type { OrderCategory, OrderRow, CartGroup, CartLine } from "@/components/portal/stock/order-tab";
 import type { Provider, Product, StockMovement, Order } from "@/types/domain";
+import { StockStoreSwitcher } from "@/components/portal/stock/stock-store-switcher";
+import { DEFAULT_STOCK_STORE, STOCK_STORES, stockStoreLabel, type StockStore } from "@/lib/stock-stores";
 
 type Tab = "inventory" | "movements" | "order" | "providers";
 
@@ -46,9 +48,35 @@ interface StockViewProps {
   roomOptions: RoomDestOption[];
 }
 
-export function StockView({ providers, products, movements, orders, roomOptions }: StockViewProps) {
+export function StockView({ providers, products: allProducts, movements: allMovements, orders: allOrders, roomOptions }: StockViewProps) {
   const { buildingId } = useBuilding();
   const buildingName = getBuildingById(buildingId).name;
+
+  // The screen shows ONE store at a time. Everything below works on the
+  // store-scoped `products` / `movements` / `orders`, so each tab, KPI and the
+  // order cart only ever see the store on screen.
+  const [store, setStore] = useState<StockStore>(DEFAULT_STOCK_STORE);
+  const products = useMemo(() => allProducts.filter((p) => p.store === store), [allProducts, store]);
+  const movements = useMemo(() => {
+    const ids = new Set(products.map((p) => p.id));
+    return allMovements.filter((m) => ids.has(m.productId));
+  }, [allMovements, products]);
+  // Orders are split per provider, not per store, so keep only this store's
+  // lines and drop orders left with none.
+  const orders = useMemo(() => {
+    const ids = new Set(products.map((p) => p.id));
+    return allOrders
+      .map((o) => ({ ...o, lines: o.lines.filter((l) => ids.has(l.productId)) }))
+      .filter((o) => o.lines.length > 0);
+  }, [allOrders, products]);
+  const storeCounts = useMemo(() => {
+    const counts = Object.fromEntries(STOCK_STORES.map((s) => [s.id, { items: 0, low: 0 }])) as Record<StockStore, { items: number; low: number }>;
+    for (const p of allProducts) {
+      counts[p.store].items++;
+      if (p.qtyNow < p.par) counts[p.store].low++;
+    }
+    return counts;
+  }, [allProducts]);
 
   // "On order" KPI: line count across every placed (not draft) order.
   const onOrderCount = orders
@@ -75,6 +103,15 @@ export function StockView({ providers, products, movements, orders, roomOptions 
   const [cart, setCart] = useState<Record<string, number>>({});
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
+
+  // Switching store drops the draft cart: it belongs to the store it was built in.
+  function switchStore(next: StockStore) {
+    if (next === store) return;
+    setStore(next);
+    setCart({});
+    setOrderPlaced(false);
+    setOrderError(null);
+  }
 
   const providerName = useMemo(() => {
     const byId = new Map(providers.map((p) => [p.id, p.name] as const));
@@ -252,7 +289,7 @@ export function StockView({ providers, products, movements, orders, roomOptions 
     <div className="mx-auto max-w-[1180px]">
       <PortalPageHeader
         title="Stock & supplies"
-        sub={`${buildingName} · inventory, stock in/out, ordering & providers`}
+        sub={`${buildingName} · Kho ${stockStoreLabel(store)} · inventory, stock in/out, ordering & providers`}
         actions={
           <Button
             onClick={onHeaderAction}
@@ -263,7 +300,9 @@ export function StockView({ providers, products, movements, orders, roomOptions 
         }
       />
 
-      <div className="mt-5 inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1">
+      <StockStoreSwitcher value={store} onChange={switchStore} counts={storeCounts} />
+
+      <div className="mt-5 tab-track inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -317,7 +356,7 @@ export function StockView({ providers, products, movements, orders, roomOptions 
       )}
 
       {itemFormOpen && (
-        <StockItemForm product={editProduct} providers={providers} onClose={closeItemForm} />
+        <StockItemForm product={editProduct} providers={providers} defaultStore={store} onClose={closeItemForm} />
       )}
       {providerFormOpen && (
         <ProviderForm provider={editProvider} onClose={closeProviderForm} />

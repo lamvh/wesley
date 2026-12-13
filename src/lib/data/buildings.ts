@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 // Buildings for the account building picker (Wesley / The Lodge).
 export async function listBuildings(): Promise<{ id: string; name: string }[]> {

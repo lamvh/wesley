@@ -28,15 +28,15 @@ Full-height `cream` screen, centered `max-w-[400px]` column:
 ## Responsive
 Mobile-first by construction (single `400px` column, large tap targets); scales cleanly to desktop centered on `cream`.
 
-## Auth wiring (Supabase)
-- Clients: `lib/supabase/client.ts` (browser), `lib/supabase/server.ts` (RSC/actions), `lib/supabase/middleware.ts` (`updateSession`).
-- `src/middleware.ts` (matcher `/portal/:path*`, `/login`): refreshes the session, redirects unauthenticated `/portal*` → `/login?next=…`, and bounces signed-in users off `/login`.
-- Sign-out lives in `PortalTopbar` (`supabase.auth.signOut()` → `/login`).
-- Requires a Supabase Auth user to exist (create in Studio → Authentication, or invite).
-- **Access gating:** after sign-in, `PortalLayout` resolves the user's `app_users` row (`lib/supabase/current-user.ts`); only an active assignment enters the portal (else the "access not provisioned" screen), and the portal role derives from `app_users.role_id`. Fails open until the schema is applied. See `docs/components/portal-shell.md`.
+## Auth wiring (demo mode - in-memory mock, see [demo-mode-mock-database.md](../../demo-mode-mock-database.md))
+- Clients: `lib/db/server.ts` (RSC/actions), `lib/db/admin.ts` (identifier lookup), `lib/db/middleware.ts` (`updateSession`). Supabase disconnected; AWS pending.
+- `src/middleware.ts` (matcher `/portal/:path*`, `/login`): redirects `/portal*` without the session cookie → `/login?next=…`, and bounces signed-in users off `/login`.
+- Sign-out lives in `PortalTopbar` (server action `signOut()` in `lib/actions/auth.ts` → `/login`).
+- Demo login: env `ADMIN_USERNAME` / `ADMIN_PASSWORD` (default `admin` / `demo1234`). More accounts via Users & access (kept until server restart).
+- **Access gating:** after sign-in, `PortalLayout` resolves the user's `app_users` row (`lib/db/current-user.ts`); no account behind the cookie → "access not provisioned" screen; only an active assignment enters the portal (else the "access not provisioned" screen), and the portal role derives from `app_users.role_id`. Fails open until the schema is applied. See `docs/components/portal-shell.md`.
 
 ## Out of scope (this phase)
 Password reset, SSO, sign-up/self-registration, email-confirmation UX, validation beyond non-empty.
 
 ## Definition of Done
-`/login` renders standalone; toggle swaps destination + helper copy; `?as=family` preselects Family; Sign in disabled until filled / while pending; valid credentials set a Supabase session and route to the correct portal (or `?next=`); bad credentials show an inline error; `/portal*` is unreachable while signed out (307 → `/login`); `tsc`/`lint`/`build` clean.
+`/login` renders standalone; toggle swaps destination + helper copy; `?as=family` preselects Family; Sign in disabled until filled / while pending; valid credentials set a session and route to the correct portal (or `?next=`); bad credentials show an inline error; `/portal*` is unreachable while signed out (307 → `/login`); `tsc`/`lint`/`build` clean.

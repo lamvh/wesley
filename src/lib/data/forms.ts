@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { FormTemplate, FormCategory } from "@/lib/forms-constants";
 
 const BUCKET = "form-templates";

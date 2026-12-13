@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/supabase/current-user";
+import { createClient } from "@/lib/db/server";
+import { getCurrentUser } from "@/lib/db/current-user";
 import { getFormDownloadUrl } from "@/lib/data/forms";
 import { FORM_CATEGORIES, type FormCategory } from "@/lib/forms-constants";
 

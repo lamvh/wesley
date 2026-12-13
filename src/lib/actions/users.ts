@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser } from "@/lib/supabase/current-user";
+import { createAdminClient } from "@/lib/db/admin";
+import { getCurrentUser } from "@/lib/db/current-user";
 import {
   normalizeUsername, validateUsername, isValidEmail, syntheticAuthEmail,
 } from "@/lib/validation/username";

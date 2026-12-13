@@ -68,7 +68,7 @@ export function UserTable({
             <div>
               <span
                 className={cn(
-                  "rounded-full px-[11px] py-[5px] text-[12.5px] font-bold",
+                  "whitespace-nowrap rounded-full px-[11px] py-[5px] text-[12.5px] font-bold",
                   role.badge,
                 )}
               >

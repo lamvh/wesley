@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { PortalRole } from "@/types/domain";
 
 // The app_users row backing the signed-in person (subset used by the shell).

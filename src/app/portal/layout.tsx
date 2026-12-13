@@ -4,14 +4,17 @@ import { PortalSidebar } from "@/components/portal/portal-sidebar";
 import { PortalTopbar } from "@/components/portal/portal-topbar";
 import { MobileTabBar } from "@/components/portal/mobile-tabbar";
 import { AccessPending } from "@/components/portal/access-pending";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { identityFromUser } from "@/lib/portal-identity";
+import { PATHNAME_HEADER } from "@/lib/db/middleware";
 import { getHiddenScreens } from "@/lib/data/screen-visibility";
 import {
   getCurrentUser,
   canAccessPortal,
   toPortalRole,
   isSuperAdmin,
-} from "@/lib/supabase/current-user";
+} from "@/lib/db/current-user";
 
 export default async function PortalLayout({
   children,
@@ -22,11 +25,13 @@ export default async function PortalLayout({
   // (non-suspended) accounts see the portal; while the schema isn't applied
   // yet the lookup fails open (see getCurrentUser) so nobody is locked out.
   const me = await getCurrentUser();
-  if (me && !canAccessPortal(me)) {
+  // No account behind the session cookie (e.g. demo DB reset on server
+  // restart) - show AccessPending so the person can sign out and back in.
+  if (!me || !canAccessPortal(me)) {
     return (
       <AccessPending
-        email={me.email}
-        suspended={me.appUser?.status === "Suspended"}
+        email={me?.email ?? ""}
+        suspended={me?.appUser?.status === "Suspended"}
       />
     );
   }
@@ -36,6 +41,12 @@ export default async function PortalLayout({
   // Screens an admin has switched off. Read here rather than in each nav so
   // the sidebar and the tab bar can never disagree about what is showing.
   const hiddenScreens = await getHiddenScreens();
+  // Screens switched off in Settings are closed, not just unlinked - a
+  // bookmark or typed URL (incl. sub-routes) must not walk past the hidden nav.
+  const pathname = (await headers()).get(PATHNAME_HEADER) ?? "";
+  if (hiddenScreens.some((href) => pathname === href || pathname.startsWith(`${href}/`))) {
+    redirect("/portal");
+  }
   const superAdmin = isSuperAdmin(me);
 
   return (

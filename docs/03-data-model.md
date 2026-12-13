@@ -1,5 +1,11 @@
 # 03 · Data Model
 
+> **2026-12-14 - Schema = [`db/init.sql`](../db/init.sql)** (single init script for the new AWS Postgres). The 31 incremental `supabase/migrations/*.sql` were removed; migration file names mentioned below are historical.
+
+> **2026-12-14:** `products.store` (`medical` | `general`) splits stock into Kho Medical care / Kho General use - see [stock-supplies.md](./features/portal/stock-supplies.md).
+
+> **2026-12-11:** DB-backed readers (`src/lib/data/*`) now hit an empty in-memory mock DB - Supabase disconnected, AWS pending. See [demo-mode-mock-database.md](./demo-mode-mock-database.md).
+
 All screen content comes from `src/lib/mock-data/`. Types in `src/types/domain.ts`. Shapes mirror future Supabase rows so the DB swap touches only this layer. Source data: `.design-src/victoria-all-screens.html` lines 1096–1421.
 
 ## Conventions
@@ -101,7 +107,7 @@ type PermissionMatrix = Record<UserRole, Record<ModuleKey, Permission>>;
 `app_users.username` (citext, unique, not null) is the required login handle; `app_users.email` is now nullable (contact email, also a valid login identifier when set). Supabase Auth still needs an email per `auth.users` row - accounts with no real email get a deterministic synthetic address `<username>@no-email.wesley.internal` (`AUTH_EMAIL_DOMAIN`, `src/lib/validation/username.ts`).
 
 - `src/lib/validation/username.ts` - pure helpers: `normalizeUsername`, `validateUsername` (`^[a-z0-9._-]{3,30}$`, reserved: `admin|root|system|support`), `isValidEmail`, `syntheticAuthEmail`, `resolveAuthEmail(row)` (real email if set, else synthetic).
-- `src/lib/supabase/admin.ts` - service-role client (`createAdminClient`), server-only, bypasses RLS. Only imported by the two actions below.
+- `src/lib/db/admin.ts` - privileged client (`createAdminClient`), server-only (demo mode: in-memory mock, no RLS). Only imported by the two actions below.
 - `src/lib/actions/users.ts` (`createUser`) - admin-only (checked server-side: caller's `role_id` must be `super_admin` or `admin`, via `getCurrentUser()`) account creation: `auth.users` + `app_users` row, rolls back the orphaned auth user if the `app_users` insert fails.
 - `src/lib/actions/auth.ts` (`signIn`) - resolves a username-or-email identifier to the account server-side (anonymous users can't read `app_users` under RLS), then signs in via the SSR client. Every failure (no such identifier, wrong password) returns the same generic message to prevent account enumeration; a soft-deleted account (`deleted_at is not null`) is refused the same way.
 - `login-view.tsx` takes a single "Username hoặc email" identifier field instead of a dedicated email field.
@@ -157,7 +163,7 @@ Lets a super_admin take a portal screen off the nav without a deploy. Backs `/po
 screen_visibility(href pk, hidden, updated_at, updated_by)
 ```
 
-Only hidden screens get a row: absence means visible, so a screen added in code is on by default and nothing needs backfilling. Keyed on the nav href because the sidebar, the tab bar and the middleware route guard all already hold it.
+Only hidden screens get a row: absence means visible, so a screen added in code is on by default and nothing needs backfilling. Keyed on the nav href because the sidebar, the tab bar and the portal-layout route guard all already hold it.
 
 RLS matches `role_permissions`: `screen_visibility_read` (select, authenticated) and **no write policy** - writes go through the service-role client behind `requireSuperAdmin()` (`lib/actions/screen-visibility.ts`). Reads fail open to "nothing hidden"; see [settings](./features/portal/settings.md).
 

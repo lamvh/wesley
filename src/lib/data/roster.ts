@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { getShiftTemplates } from "@/lib/data/staff";
 import { getRosterDays, parseISODate, shiftWeek, toISODate } from "@/lib/mock-data/roster-schedule";
 import {

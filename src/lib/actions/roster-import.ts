@@ -5,7 +5,7 @@
 // a dense hand-annotated sheet is good, not infallible, and a wrong shift sends
 // someone to work at the wrong hour.
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { activeStaff, getShiftTemplates, getStaff } from "@/lib/data/staff";
 import {
   extractRosterFromImages,

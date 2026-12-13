@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { StaffRecord, ShiftTemplate, StaffLeaveRequest } from "@/types/domain";
 const BUILDING = "wesley";
 

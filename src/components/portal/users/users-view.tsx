@@ -206,7 +206,7 @@ export function UsersView({
         </button>
       </div>
 
-      <div className="mt-[22px] inline-flex gap-1 rounded-full border border-line-soft bg-cream-3 p-1">
+      <div className="mt-[22px] tab-track inline-flex gap-1 rounded-full border border-line-soft bg-cream-3 p-1">
         <button type="button" onClick={() => setTab("users")} className={tabClass(tab === "users")}>
           Users · {users.length}
         </button>

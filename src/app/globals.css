@@ -176,6 +176,21 @@
     -webkit-overflow-scrolling: touch;
     border-radius: 16px;
   }
+  /* Segmented tab track: on phones it scrolls sideways instead of pushing
+     the page wider than the viewport. Children must not shrink or wrap. */
+  .tab-track {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-track::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-track > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 /* ---- duty roster export: on-screen stack + print (one A4 page per sheet) ---- */

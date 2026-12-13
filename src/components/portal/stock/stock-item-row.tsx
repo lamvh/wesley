@@ -22,7 +22,9 @@ export function StockItemRow({
   const { status, pct, swatch } = stockLevel(product.qtyNow, product.par);
 
   return (
-    <div className="flex items-center gap-4 border-b border-line-divider px-5 py-[13px]">
+    // Desktop: one line. Phone (<640px): flex-wrap drops the pill + actions
+    // cluster onto a second line so name and qty keep the full width.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-[10px] border-b border-line-divider px-5 py-[13px] max-sm:px-4">
       <span className={cn("size-[9px] shrink-0 rounded-full", swatch.dot)} />
       <div className="min-w-0 flex-1">
         <div className="text-[14.5px] font-semibold text-ink">{product.name}</div>
@@ -35,39 +37,44 @@ export function StockItemRow({
           <div className={cn("h-full rounded-full", swatch.dot)} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <div className="w-[88px] shrink-0 text-right text-[14px] font-semibold text-ink-soft">
+      <div className="w-[88px] shrink-0 text-right text-[14px] font-semibold text-ink-soft max-sm:w-auto">
         {product.qtyNow} {product.unit}
       </div>
-      <div className="w-[86px] shrink-0 text-right">
-        <span className={cn("rounded-full px-[11px] py-[5px] text-[12px] font-semibold", swatch.badge)}>
-          {status}
-        </span>
-      </div>
-      <div className="flex shrink-0 gap-[6px]">
-        <button
-          type="button"
-          onClick={onHistory}
-          title="In/out history"
-          className="flex size-8 items-center justify-center rounded-[9px] border border-line-soft bg-cream-2 text-ink-muted"
-        >
-          <Icon name="history" size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={onEdit}
-          title="Edit"
-          className="flex size-8 items-center justify-center rounded-[9px] border border-line-soft bg-cream-2 text-navy"
-        >
-          <Icon name="edit" size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          title="Remove"
-          className="flex size-8 items-center justify-center rounded-[9px] border border-rust/25 bg-rust-tint text-rust"
-        >
-          <Icon name="trash" size={16} />
-        </button>
+      <div className="flex shrink-0 items-center gap-4 max-sm:w-full max-sm:pl-[25px]">
+        <div className="w-[86px] text-right max-sm:w-auto max-sm:text-left">
+          <span className={cn("rounded-full px-[11px] py-[5px] text-[12px] font-semibold", swatch.badge)}>
+            {status}
+          </span>
+        </div>
+        <div className="flex shrink-0 gap-[6px] max-sm:ml-auto max-sm:gap-2">
+          <button
+            type="button"
+            onClick={onHistory}
+            title="In/out history"
+            aria-label="In/out history"
+            className="flex size-8 items-center justify-center rounded-[9px] border border-line-soft bg-cream-2 text-ink-muted max-sm:size-10"
+          >
+            <Icon name="history" size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            title="Edit"
+            aria-label="Edit"
+            className="flex size-8 items-center justify-center rounded-[9px] border border-line-soft bg-cream-2 text-navy max-sm:size-10"
+          >
+            <Icon name="edit" size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            title="Remove"
+            aria-label="Remove"
+            className="flex size-8 items-center justify-center rounded-[9px] border border-rust/25 bg-rust-tint text-rust max-sm:size-10"
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        </div>
       </div>
     </div>
   );

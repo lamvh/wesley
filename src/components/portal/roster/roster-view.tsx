@@ -387,7 +387,9 @@ export function RosterView({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-[10px]">
+        {/* One row on every width: on phones it scrolls sideways (tab-track)
+            instead of stretching the page past the viewport. */}
+        <div className="tab-track flex items-center gap-[10px] py-[2px] max-[860px]:w-full">
           <div className="flex overflow-hidden rounded-[11px] border border-line-soft">
             <button
               type="button"

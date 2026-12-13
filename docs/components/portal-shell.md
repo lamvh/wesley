@@ -6,7 +6,7 @@
 - **Render:** RSC shell (fixed navy sidebar + cream topbar + `<main>`) with three small client islands (see below)
 
 ## Purpose
-Shared chrome for the staff/admin portal: fixed left navigation, sticky topbar (search + sign-out), and the scrolling content region every portal screen renders into. Access is gated by **Supabase Auth** (middleware guards `/portal/**` - see `docs/features/portal/login.md`) **and by role assignment**: `PortalLayout` is an async RSC that looks up the signed-in user's `app_users` row and shows an "access not provisioned" screen to anyone without an active assignment. Nav visibility / identity / console name derive from a client role context (`usePortalRole`) whose `initialRole` is now derived server-side from `app_users.role_id`; the manual Admin/Staff toggle and the Lodge/Wesley building switch have been **removed**.
+Shared chrome for the staff/admin portal: fixed left navigation, sticky topbar (search + sign-out), and the scrolling content region every portal screen renders into. Access is gated by the session cookie (demo mode: in-memory mock DB, see `docs/demo-mode-mock-database.md`; middleware guards `/portal/**` - see `docs/features/portal/login.md`) **and by role assignment**: `PortalLayout` is an async RSC that looks up the signed-in user's `app_users` row and shows an "access not provisioned" screen to anyone without an active assignment. Nav visibility / identity / console name derive from a client role context (`usePortalRole`) whose `initialRole` is now derived server-side from `app_users.role_id`; the manual Admin/Staff toggle and the Lodge/Wesley building switch have been **removed**.
 
 ## Layout
 `flex` row, `min-height:100vh`:
@@ -25,7 +25,7 @@ Shared chrome for the staff/admin portal: fixed left navigation, sticky topbar (
 | Search box | `portal-topbar` (inline) | Real focusable `<input type="search">` (query not wired yet). `cream-2` field, `field` border, radius `11px`, search icon + placeholder + `focus-within:border-navy`/`bg-cream-3`; `⌘K` `kbd` hint shown `≥lg`. Hidden `<640px`. |
 | Date + wings | `portal-topbar` (inline) | Right-aligned static "Saturday, 11 July" + "Kōwhai · Rātā · Tōtara". |
 | View website | `portal-topbar` (inline) | Outline button (`navy` text, `#C9BCA0` border) → `/`. |
-| Sign out | `portal-topbar` (inline) | Outline button with `logout` icon → `supabase.auth.signOut()` then `/login`. Icon-only `<860px`. |
+| Sign out | `portal-topbar` (inline) | Outline button with `logout` icon → server action `signOut()` then `/login`. Icon-only `<860px`. |
 
 `*` Rooms + the whole Administration group are admin-only. The Admin/Staff **role toggle** and the **building switch** were removed from the topbar and the mobile "More" sheet.
 
@@ -38,7 +38,7 @@ Shared chrome for the staff/admin portal: fixed left navigation, sticky topbar (
 ## Role context (client)
 
 - **`PortalRoleProvider`** + **`usePortalRole()`** live in `lib/role-context.tsx` (`"use client"`). Provider wraps the portal subtree inside `PortalLayout`; it is **not** global (marketing pages never mount it). Shape: `{ role: 'admin' | 'staff'; setRole(r) }`. `initialRole` is derived **server-side** in `PortalLayout` from the signed-in user's `app_users.role_id` via `toPortalRole` (`super_admin`/`admin` → `admin`, everyone else → `staff`); with the toggle removed `setRole` has no UI caller. Before the schema is applied the lookup fails open and the default `admin` stands.
-- Access helpers: `lib/supabase/current-user.ts` - `getCurrentUser()` (auth user + `app_users` row, fails open if the table/infra is missing), `canAccessPortal()`, `toPortalRole()`. Consumers: `portal-sidebar` (nav gating + identity), `mobile-tabbar`, and portal views that branch on role (Dashboard variant, Stock, Meal report).
+- Access helpers: `lib/db/current-user.ts` - `getCurrentUser()` (auth user + `app_users` row, fails open if the table/infra is missing), `canAccessPortal()`, `toPortalRole()`. Consumers: `portal-sidebar` (nav gating + identity), `mobile-tabbar`, and portal views that branch on role (Dashboard variant, Stock, Meal report).
 
 ### Role-derived values (source `1354–1411`)
 
@@ -53,14 +53,14 @@ Still keyed off the coarse `role` (admin/staff):
 ## Client vs server split
 
 - **Server (default):** `PortalLayout` frame, `<main>` wrapper, and each route's `loading.tsx` skeleton fallback.
-- **Client islands:** `PortalRoleProvider` (holds state), `portal-topbar` (search input + sign-out via `useRouter`/browser Supabase client), `portal-sidebar` (active-nav via `usePathname` + role gating), `mobile-tabbar`. No page is marked client wholesale.
+- **Client islands:** `PortalRoleProvider` (holds state), `portal-topbar` (search input + sign-out via `useRouter` + `signOut` server action), `portal-sidebar` (active-nav via `usePathname` + role gating), `mobile-tabbar`. No page is marked client wholesale.
 
 ## Interactions
 
 - **Logo / "View website"** → navigate to `/`.
 - **Nav items** → their portal routes (`/portal`, `/portal/rooms`, `/portal/residents`, …); active item resolved from `usePathname()`.
 - **Search box** → focusable input; typing does nothing yet (query/results not wired).
-- **Sign out** → `supabase.auth.signOut()` → `router.replace('/login')` + `router.refresh()`.
+- **Sign out** → `signOut()` server action → `router.replace('/login')` + `router.refresh()`.
 
 ## Loading skeletons
 Every `/portal/**` segment has a `loading.tsx` rendered as the Suspense fallback during navigation/data load (auto-shows once pages fetch from Supabase). Shared toolkit: `components/portal/skeletons/portal-skeletons.tsx` (`SkeletonBlock` + `PortalPageSkeleton` with `grid` / `table` / `detail` variants); the dashboard route reuses `dashboard-skeleton.tsx`. Same visual language as the dashboard skeleton (`animate-pulse rounded-[14px] bg-line/70`), `aria-busy`/`aria-live` set.
@@ -76,11 +76,13 @@ Design source: `.design-src/victoria-mt-eden.dc.html` (canvas: `Victoria - Mobil
 |---|---|---|---|
 | ≥1024px | full `w-64` | left sidebar | full (search, date/wings, View website) |
 | 861–1023px | slim icon rail (`w-[68px]`, forced) | left sidebar | full |
-| ≤860px | **hidden** (`max-[860px]:hidden`) | **`mobile-tabbar`** (bottom) + More sheet | compact; date + "View website" hidden; sign-out shows icon-only |
+| ≤860px | **hidden** (`max-[860px]:hidden`) | **`mobile-tabbar`** (bottom) + More sheet | compact; brand logo + "Wesley" (links `/portal`) on the left; date + "View website" hidden; sign-out shows icon-only |
 
 - **`mobile-tabbar`** (`components/portal/mobile-tabbar.tsx`) - client island, `fixed bottom-0`, shown only `max-[860px]:flex`. Four primary destinations (Dashboard, Residents, Roster, Meals) with short labels + a **More** button. Active tab uses `gold-deep`. `<main>` gets `pb-[84px]` on mobile so content clears the bar; the bar respects `env(safe-area-inset-bottom)`.
 - **More sheet** (inside `mobile-tabbar`) - bottom sheet holding identity, the full main nav, the admin group (admin only), and "View website". Backdrop tap or the close button dismisses it. This is the mobile home for everything dropped from the sidebar/topbar. (The role toggle previously here was removed.)
 - **`.wide-scroll`** (`globals.css`) - opt-in wrapper (`overflow-x:auto`) for wide tables/grids (roster, stock) so they scroll horizontally instead of overflowing on phones; content sets its own `min-width`.
+- **`.tab-track`** (`globals.css`, 2026-12-14) - segmented tab tracks (Stock, Staff, Users) and the Roster toolbar: one row that scrolls sideways on phones, children never shrink/wrap. Rule: **no page may be wider than the viewport** at 390px (checked: `/portal`, stock, roster, staff, users, residents all `scrollWidth == innerWidth`).
+- **Phone (<640px) layouts (2026-12-14):** KPI tiles 2-up (odd last tile spans on the dashboard; `KpiCard` trims padding/size); stock item rows wrap to two lines (name + qty / status pill + 40px action buttons); resident cards compact (diet folded into the room line); "+ Admit" never wraps.
 
 ## Out of scope (this phase)
 - Search box - focusable input but query/results not wired.
@@ -90,7 +92,7 @@ Design source: `.design-src/victoria-mt-eden.dc.html` (canvas: `Victoria - Mobil
 
 ## Definition of Done
 - Sidebar fixed + independently scrollable; topbar sticky with `blur` over `cream/.9`; `<main>` scrolls without body horizontal scroll.
-- `/portal/**` requires a Supabase session (middleware redirects to `/login`); sign-out clears the session and returns to `/login`.
+- `/portal/**` requires a session cookie (middleware redirects to `/login`); screens hidden in Settings are enforced in `PortalLayout` (redirect → `/portal`); sign-out clears the session and returns to `/login`.
 - Once the schema is applied, a signed-in user with no active `app_users` row sees the "access not provisioned" screen instead of the portal; the portal role reflects their `app_users.role_id`.
 - Every portal route has a `loading.tsx` skeleton fallback.
 - Active nav item shows the `gold-deep` pill matching the current route via `usePathname`.

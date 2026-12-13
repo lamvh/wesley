@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { getDefaultPermissions, getModules, ROLE_KEYS } from "@/lib/mock-data";
 import type {
   ModuleKey,

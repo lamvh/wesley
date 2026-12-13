@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { CareTier, RoomStatus } from "@/types/domain";
 
 /** The home the admit form places new residents in. */

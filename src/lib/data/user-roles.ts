@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import type { UserRole } from "@/types/domain";
 
 // The account roles from public.roles (source of truth for the Add/Edit user

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient } from "@/lib/db/admin";
 import { requireAdmin } from "@/lib/actions/users";
 
 // Website CMS write side. Edits persist to the single `site_content` override
@@ -11,7 +11,7 @@ import { requireAdmin } from "@/lib/actions/users";
 // ADMIN ONLY. These actions change the PUBLIC marketing site, so they are gated
 // the same way as the other privileged actions: requireAdmin() first, then the
 // service-role client. `site_content` no longer carries a write policy for
-// regular sessions (migration 0026), so that check is the only door - hiding the
+// regular sessions (the old Supabase RLS policy; enforce in the AWS API), so that check is the only door - hiding the
 // nav item behind `adminOnly` was concealment, not enforcement, and calling the
 // server action directly went straight through it.
 const DENIED = "Chỉ quản trị viên mới sửa được nội dung website.";

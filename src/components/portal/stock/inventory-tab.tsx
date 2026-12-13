@@ -73,9 +73,9 @@ export function InventoryTab({
 
   return (
     <>
-      <div className="mt-[18px] grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+      <div className="mt-[18px] grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:gap-3">
         {kpis.map((k) => (
-          <div key={k.label} className="rounded-2xl border border-line bg-cream-2 px-5 py-[18px]">
+          <div key={k.label} className="rounded-2xl border border-line bg-cream-2 px-5 py-[18px] max-sm:px-4 max-sm:py-[14px]">
             <div className="text-[13px] font-semibold text-ink-meta">{k.label}</div>
             <div className={cn("mt-[6px] font-serif text-[30px] leading-none", k.tone)}>{k.value}</div>
             <div className="mt-1 text-[12.5px] text-ink-faint">{k.sub}</div>

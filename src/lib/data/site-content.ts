@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import {
   SITE_CONTENT_DEFAULTS,
   type SiteContent,

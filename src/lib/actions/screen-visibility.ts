@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser } from "@/lib/supabase/current-user";
+import { createAdminClient } from "@/lib/db/admin";
+import { getCurrentUser } from "@/lib/db/current-user";
 import { requireSuperAdmin, type MutateUserState } from "@/lib/actions/users";
 import { ALWAYS_VISIBLE, hideableScreens } from "@/lib/portal-nav";
 
