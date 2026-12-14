@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/shared/icons";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { signOut as signOutAction } from "@/lib/actions/auth";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 export function PortalTopbar() {
   const router = useRouter();
@@ -44,12 +45,14 @@ export function PortalTopbar() {
           Saturday, 11 July
         </div>
               </div>
-      <Link
-        href="/"
-        className="rounded-[10px] border border-line-strong px-[14px] py-[9px] text-[13.5px] font-semibold text-navy max-[860px]:hidden"
-      >
-        View website
-      </Link>
+      {MARKETING_SITE_ENABLED && (
+        <Link
+          href="/"
+          className="rounded-[10px] border border-line-strong px-[14px] py-[9px] text-[13.5px] font-semibold text-navy max-[860px]:hidden"
+        >
+          View website
+        </Link>
+      )}
       <button
         type="button"
         onClick={signOut}

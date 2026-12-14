@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/db/mock/mock-client";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 /** Request header carrying the pathname to the portal layout, which enforces
  *  screens hidden in Settings (it can read the DB; middleware cannot). */
@@ -15,6 +16,11 @@ export const PATHNAME_HEADER = "x-portal-pathname";
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const signedIn = !!request.cookies.get(SESSION_COOKIE)?.value;
+
+  // Marketing site hidden: any public page (incl. "/") lands on the portal.
+  if (!MARKETING_SITE_ENABLED && !pathname.startsWith("/portal") && pathname !== "/login") {
+    return redirect(signedIn ? "/portal" : "/login", request);
+  }
 
   if (!signedIn && pathname.startsWith("/portal")) {
     return redirect("/login", request, pathname);

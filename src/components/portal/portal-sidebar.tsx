@@ -11,6 +11,7 @@ import { Icon } from "@/components/shared/icons";
 import { PersonBadge } from "@/components/shared/person-badge";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 function NavLink({
   item,
@@ -77,11 +78,15 @@ export function PortalSidebar({
       )}
     >
       <div className={cn("flex items-center gap-[11px] px-2 pb-4 pt-[6px]", collapsed && "justify-center px-0")}>
-        <Link href="/" aria-label="Website home" className="shrink-0">
+        <Link
+          href={MARKETING_SITE_ENABLED ? "/" : "/portal"}
+          aria-label={MARKETING_SITE_ENABLED ? "Website home" : "Dashboard"}
+          className="shrink-0"
+        >
           <BrandLogo size={40} priority className="ring-1 ring-gold/40" />
         </Link>
         {!collapsed && (
-          <Link href="/" className="flex-1 leading-[1.1]">
+          <Link href={MARKETING_SITE_ENABLED ? "/" : "/portal"} className="flex-1 leading-[1.1]">
             <span className="block font-serif text-[16px] text-cream">Wesley</span>
             <span className="block whitespace-nowrap text-[10.5px] uppercase tracking-[1.4px] text-sidebar-muted">
               {me.console}

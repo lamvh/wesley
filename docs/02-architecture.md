@@ -88,7 +88,7 @@ Pages, layouts, cards, lists, tables = RSC reading mock-data accessors.
 
 ## Navigation behaviour
 
-- Marketing↔portal: "Staff portal" / "Family login" buttons → `/portal` and `/portal/family`; portal "View website" / logo → `/`.
+- Marketing↔portal: "Staff portal" / "Family login" buttons → `/portal` and `/portal/family`; portal "View website" / logo → `/`. **Hiện marketing site tạm ẩn** (`MARKETING_SITE_ENABLED` off): mọi route marketing redirect vào portal, dashboard là trang chủ, bắt buộc login; "View website" / "Back to website" / CMS "Preview page" bị ẩn, logo sidebar → `/portal`.
 - Portal sidebar items → portal routes; active item styled with `gold-deep` pill (lines 1064–1076).
 - Detail open = navigate to nested route; "‹ All rooms / All residents" back link → list route.
 

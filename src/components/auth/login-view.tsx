@@ -7,6 +7,7 @@ import { Icon } from "@/components/shared/icons";
 import { signIn } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 type Audience = "staff" | "family";
 
@@ -163,20 +164,26 @@ export function LoginView() {
           ) : (
             <>
               Trouble signing in?{" "}
-              <Link href="/contact" className="font-semibold text-bronze-text">
-                Ask your manager
-              </Link>
+              {MARKETING_SITE_ENABLED ? (
+                <Link href="/contact" className="font-semibold text-bronze-text">
+                  Ask your manager
+                </Link>
+              ) : (
+                <span className="font-semibold text-bronze-text">Ask your manager</span>
+              )}
             </>
           )}
         </p>
       </div>
 
-      <Link
-        href="/"
-        className="mx-auto mt-8 text-[13.5px] font-medium text-ink-faint hover:text-navy"
-      >
-        ← Back to website
-      </Link>
+      {MARKETING_SITE_ENABLED && (
+        <Link
+          href="/"
+          className="mx-auto mt-8 text-[13.5px] font-medium text-ink-faint hover:text-navy"
+        >
+          ← Back to website
+        </Link>
+      )}
     </div>
   );
 }

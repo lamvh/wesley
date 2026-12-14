@@ -1,5 +1,7 @@
 # Home
 
+> **⏸ Tạm ẩn (2026-12-14):** marketing site đang tắt (`MARKETING_SITE_ENABLED`, `src/lib/site-flags.ts`). Middleware redirect `/`, `/careers`, `/contact`, `/life-here`, `/our-home`, `/our-rooms` → `/portal` (đã login) hoặc `/login`. Bật lại: `NEXT_PUBLIC_MARKETING_SITE_ENABLED=true` rồi rebuild/restart.
+
 - **Route:** `/` - `app/(marketing)/page.tsx`
 - **Section:** Marketing · **Access:** both (public)
 - **Source:** lines `59–201` (body), marketing data `1412–1425` (careLevels, features), hero stats `81–83`, testimonial `176–180`, contact `189–190`

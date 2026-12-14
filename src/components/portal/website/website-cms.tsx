@@ -7,6 +7,7 @@ import { saveSiteContent, resetSiteContent } from "@/lib/actions/site-content";
 import { CMS_SECTIONS, type CmsArray } from "@/lib/website-cms-config";
 import type { SiteContent } from "@/lib/mock-data/site-content-defaults";
 import { CmsField } from "./cms-field";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 type Content = Record<string, unknown>;
 
@@ -103,13 +104,15 @@ export function WebsiteCms({ initial }: { initial: SiteContent }) {
           >
             Reset to defaults
           </button>
-          <Link
-            href="/"
-            target="_blank"
-            className="rounded-[11px] bg-navy px-4 py-[11px] text-[14px] font-semibold text-cream hover:bg-navy/90"
-          >
-            Preview page ↗
-          </Link>
+          {MARKETING_SITE_ENABLED && (
+            <Link
+              href="/"
+              target="_blank"
+              className="rounded-[11px] bg-navy px-4 py-[11px] text-[14px] font-semibold text-cream hover:bg-navy/90"
+            >
+              Preview page ↗
+            </Link>
+          )}
         </div>
       </div>
 

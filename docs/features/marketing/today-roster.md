@@ -1,7 +1,7 @@
 # Today roster — public duty board (`/today`)
 
 **Screen:** Claude Design "Wesley MtEden" `Victoria at Mt Eden.dc.html` (`section=site&sitePage=today`), board `Victoria - Landing.dc.html` frame **U1**, **v3.0**.
-**Route:** `/today` (public, top-level `src/app/today/` — outside the `(marketing)` group so it renders full-page with **no site nav / announcement bar / footer**; middleware only guards `/portal` + `/login`).
+**Route:** `/today` (public, top-level `src/app/today/` — outside the `(marketing)` group so it renders full-page with **no site nav / announcement bar / footer**; middleware guards `/portal` + `/login` and redirects marketing routes while the site is hidden - `/today` is not matched, stays public).
 
 ## Purpose
 

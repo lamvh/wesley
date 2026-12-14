@@ -14,6 +14,7 @@ import {
 import { Icon } from "@/components/shared/icons";
 import { PersonBadge } from "@/components/shared/person-badge";
 import { cn } from "@/lib/utils";
+import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 // Bottom tab bar shown ≤860px in place of the hidden sidebar (design: the
 // collapsed sidebar is real). Four primary destinations + a "More" sheet that
@@ -146,13 +147,15 @@ export function MobileTabBar({
               </>
             )}
 
-            <Link
-              href="/"
-              onClick={() => setMoreOpen(false)}
-              className="mt-4 flex items-center justify-center rounded-[11px] border border-sidebar-border py-3 text-[14px] font-semibold text-sidebar-fg"
-            >
-              View website
-            </Link>
+            {MARKETING_SITE_ENABLED && (
+              <Link
+                href="/"
+                onClick={() => setMoreOpen(false)}
+                className="mt-4 flex items-center justify-center rounded-[11px] border border-sidebar-border py-3 text-[14px] font-semibold text-sidebar-fg"
+              >
+                View website
+              </Link>
+            )}
           </div>
         </div>
       )}

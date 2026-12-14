@@ -43,7 +43,7 @@ Screens that were never DB-backed (meal report, activities, family portal, parts
 |---|---|
 | `src/lib/db/server.ts` | `createClient()` for RSC / server actions - mock client bound to request cookies |
 | `src/lib/db/admin.ts` | `createAdminClient()` - same mock, no session |
-| `src/lib/db/middleware.ts` | `updateSession()` - cookie-presence guard for `/portal*` + `/login`; passes pathname header to the portal layout |
+| `src/lib/db/middleware.ts` | `updateSession()` - cookie-presence guard for `/portal*` + `/login` (+ redirects marketing routes into the portal while `MARKETING_SITE_ENABLED` is off); passes pathname header to the portal layout |
 | `src/lib/db/current-user.ts` | `getCurrentUser()` / `canAccessPortal()` / role helpers |
 | `src/lib/db/mock/mock-store.ts` | Tables + seed + demo login (from env) |
 | `src/lib/db/mock/mock-seed-staff-roster.ts` | Staff, roles, shift templates, 1 week roster + on-call |
