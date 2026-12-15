@@ -1,6 +1,13 @@
+# pnpm 9 (Cloudflare Workers Builds default) fails without a packages field.
+packages:
+  - "."
 allowBuilds:
-  sharp: set this to true or false
-  unrs-resolver: set this to true or false
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true
 onlyBuiltDependencies:
+  - esbuild
   - sharp
   - unrs-resolver
+  - workerd

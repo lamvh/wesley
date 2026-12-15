@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard.
+  "name": "wesley",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Produces .open-next/ before `wrangler preview` / `wrangler deploy`, so the
+  // package.json "build" script can stay `next build` (Vercel uses it too).
+  "build": { "command": "npx opennextjs-cloudflare build" },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Required by `wrangler preview`, even when empty.
+  "previews": {}
+}

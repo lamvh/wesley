@@ -374,6 +374,15 @@ Trước khi coi phase là xong:
 - Supabase → Authentication → URL Config: thêm production domain vào **Redirect URLs** + **Site URL**.
 - Fluid Compute (mặc định) chạy Node.js đầy đủ cho middleware/server actions.
 
+### 12b. Cloudflare Workers (preview)
+
+- Next.js → Worker qua `@opennextjs/cloudflare` (`open-next.config.ts`, `wrangler.jsonc`). `npx wrangler preview` / `npx wrangler deploy` tự chạy OpenNext build (`build.command`), nên script `build` vẫn là `next build` cho Vercel.
+- `pnpm-workspace.yaml` phải có `packages` (pnpm 9 trên Cloudflare báo `packages field missing or empty` nếu thiếu); `wrangler.jsonc` phải có `previews` (được để rỗng).
+- `name` trong `wrangler.jsonc` phải trùng tên Worker trên dashboard.
+- `@opennextjs/cloudflare` pin `1.20.1` = bản mới nhất còn hỗ trợ Next 16.2.10. Nâng Next thì nâng cùng lúc (xem peer dependency).
+- `ADMIN_*`, `ANTHROPIC_API_KEY`: set trên Cloudflare dashboard cho cả preview; không set thì login mặc định của demo có hiệu lực.
+- Demo DB nằm trong RAM từng isolate: dữ liệu sửa trên Worker có thể mất / không đồng nhất giữa các request (xem [demo-mode-mock-database.md](demo-mode-mock-database.md)).
+
 ---
 
 ## Open Questions
