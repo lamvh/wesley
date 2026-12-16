@@ -376,7 +376,8 @@ Trước khi coi phase là xong:
 
 ### 12b. Cloudflare Workers (preview)
 
-- Next.js → Worker qua `@opennextjs/cloudflare` (`open-next.config.ts`, `wrangler.jsonc`). `npx wrangler preview` / `npx wrangler deploy` tự chạy OpenNext build (`build.command`), nên script `build` vẫn là `next build` cho Vercel.
+- Next.js → Worker qua `@opennextjs/cloudflare` (`open-next.config.ts`, `wrangler.jsonc`). `npx wrangler preview` / `npx wrangler deploy --config wrangler.jsonc` tự chạy OpenNext build (`build.command`), nên script `build` vẫn là `next build` cho Vercel.
+- **Deploy command trên dashboard (Settings → Build) phải là `npx wrangler deploy --config wrangler.jsonc`.** Thiếu `--config`, wrangler chuyển sang `opennextjs-cloudflare deploy` trước khi chạy `build.command` → lỗi `Could not find compiled Open Next config`. Build command để trống (tránh build 2 lần). Nếu sau này bật incremental cache trong `open-next.config.ts` thì phải đổi sang `opennextjs-cloudflare build` + `deploy`, vì cách này bỏ qua bước populate cache.
 - `pnpm-workspace.yaml` phải có `packages` (pnpm 9 trên Cloudflare báo `packages field missing or empty` nếu thiếu); `wrangler.jsonc` phải có `previews` (được để rỗng).
 - `name` trong `wrangler.jsonc` phải trùng tên Worker trên dashboard.
 - `@opennextjs/cloudflare` pin `1.20.1` = bản mới nhất còn hỗ trợ Next 16.2.10. Nâng Next thì nâng cùng lúc (xem peer dependency).
