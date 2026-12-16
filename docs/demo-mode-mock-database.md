@@ -52,7 +52,7 @@ Screens that were never DB-backed (meal report, activities, family portal, parts
 | `src/lib/db/mock/mock-query-builder.ts` | supabase-js-compatible query builder (`select/insert/update/upsert/delete`, `eq/neq/gt/gte/lt/lte/is/in/not/or/contains/match`, `order/limit/single/maybeSingle`) |
 | `src/lib/db/mock/mock-select-projection.ts` | Select-string parsing + embeds (`staff(name)`, `stock_levels(qty_now)`) by FK naming |
 | `src/lib/db/mock/mock-table-keys.ts` | PKs / unique keys (→ `23505`) / embed FK overrides |
-| `src/lib/db/mock/mock-rpc-functions.ts` | Ports of `today_on_duty`, `today_on_call`, `approve_leave`, `rename_role`, `record_stock_movement`, `delete_stock_movement` |
+| `src/lib/db/mock/mock-rpc-functions.ts` | Ports of `today_on_duty`, `today_on_call`, `approve_leave`, `rename_role`, `record_stock_movement`, `delete_stock_movement`, `set_product_pack` |
 | `src/lib/db/mock/mock-client.ts` | `from` / `rpc` / `auth` (incl. `auth.admin`) / `storage` |
 
 The data (`src/lib/data/*`) and action (`src/lib/actions/*`) layers are **unchanged** - they call the same API. Hidden-screen enforcement moved from middleware to `src/app/portal/layout.tsx` (middleware runs in a separate bundle and can't read the in-memory store).

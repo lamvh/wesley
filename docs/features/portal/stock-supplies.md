@@ -52,6 +52,19 @@ Every on-hand change is in the ledger with its actor: stock in, stock out, a new
 ## Units
 `stock_units` is the managed list (box, bag, bottle…), shared by both stores and unique ignoring case. `units-modal` opens from the **Units** button or the item form; actions live in `lib/actions/stock-units.ts`. Items store the unit's name, so a rename also updates every item using it, and renaming to an existing unit merges the two. A unit in use can't be removed. Past movements keep the wording they were recorded with.
 
+## Pack sizes (receive by the bag, issue by the piece)
+An item may set `pack_size` + `small_unit` ("1 bag = 16 pcs"), edited in `unit-and-count-fields`. Conversions and the "4 bag + 13 pcs" format live in `lib/stock-pack.ts` (checked by `scripts/db/verify-stock-pack.mts`).
+
+- On-hand and ledger quantities are stored in the **small** unit. Par, price and orders stay per bag; low/reorder compares on-hand ÷ pack size with par, and auto-fill rounds up to whole bags.
+- Stock in/out shows a unit toggle (`unit-toggle`): bag by default for in, small unit for out. The ledger keeps the unit as entered (`stock_movements.unit_factor`). An entry whose unit no longer belongs to the item is refused.
+- First time a pack size is set, the user says whether the numbers so far counted bags or pieces; balance and history are converted together by the `set_product_pack` RPC. Existing items are never converted in bulk.
+- Changing the size keeps the piece count. Removing it is refused once anything was counted in pieces.
+
+## Phones
+- `stock-search-toolbar` (Inventory, In/out, Order): the search box and filters stick to the top up to 860px, jump there on focus and filter 200 ms after typing pauses. Search ignores accents and word order (`lib/search-text.ts`). Inventory search also links to matches in the other store.
+- `phone-action-bar`: Stock in/out, or the order total with "Review order", pinned above the tab bar below 640px. Stock has its own tab in the portal tab bar.
+- Item, provider, in/out and item detail windows are bottom sheets; forms keep Save in view. Order quantities can be typed.
+
 ## Variants & states (client)
 - `store` ∈ {medical, general}; `tab` ∈ {inventory, movements, order, providers}; `cart: Record<productId, qty>`; `orderPlaced`.
 - Item/provider forms: add mode (`editProduct`/`editProvider` = null) vs edit mode (populated).
@@ -59,7 +72,7 @@ Every on-hand change is in the ledger with its actor: stock in, stock out, a new
 - Inventory row highlights + stock label colored by low/reorder threshold (`stockLevel`).
 
 ## Interactions
-- `bumpCartQty(id, ±1)`, `autoFillReorder()` (tops every below-par product to par), `placeCartOrder()` (calls `placeOrder` action, clears cart → success state), `clearCart()`.
+- `setCartQty(id, qty)`, `autoFillReorder()` (tops every below-par product to par), `placeCartOrder()` (calls `placeOrder` action, clears cart → success state), `clearCart()`.
 - Tab switch + provider "New order" button switch tabs. Header action button dispatches per active tab.
 - Record-movement modal remounts (key bump) per entry so its fields start fresh.
 

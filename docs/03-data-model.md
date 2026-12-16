@@ -175,10 +175,10 @@ Real catalogue: `supabase/seed/0009_cliffyhill_stock.sql` (from `scripts/db/emit
 
 ```sql
 providers(id, building_id, name, category, contact_email, phone, lead_time, terms, preferred, color, tint, created_at)
-products(id, building_id, name, store, category, unit, price, provider_id, par, note, description, link_url, created_at)
+products(id, building_id, name, store, category, unit, pack_size, small_unit, price, provider_id, par, note, description, link_url, created_at)
 stock_units(name, created_at)                                        -- managed unit list; products.unit holds the name
 stock_levels(product_id, building_id, qty_now, updated_at)          -- pk (product_id, building_id); on-hand lives HERE, not on products
-stock_movements(id, building_id, product_id, direction 'in'|'out', qty, after_qty, unit,
+stock_movements(id, building_id, product_id, direction 'in'|'out', qty, after_qty, unit, unit_factor,
                  provider_id, unit_price, dests jsonb, receiver, note, actor_id, moved_at, move_date)
 orders(id, building_id, provider_id, status 'draft'|'placed', placed_by, placed_at, total_excl_gst, created_at)
 order_lines(order_id, product_id, qty, unit_price)                  -- pk (order_id, product_id)
@@ -186,9 +186,12 @@ order_lines(order_id, product_id, qty, unit_price)                  -- pk (order
 
 RLS: `{table}_read` (select, authenticated) / `{table}_write` (all, authenticated) on all six tables.
 
-Two RPCs keep on-hand and the ledger atomic (`security invoker`, RLS applies):
-- `record_stock_movement(p_product_id, p_building_id, p_direction, p_qty, p_unit, p_provider_id, p_unit_price, p_dests, p_receiver, p_note, p_actor_id, p_move_date)` → adjusts `stock_levels.qty_now` (clamped ≥0), then inserts the `stock_movements` row.
+With a pack size (`1 unit = pack_size small_unit`), `qty_now`, `qty`, `after_qty` and `dests[].qty` count **small units**; `unit_factor` is how many of them one entered `unit` was. `par`, `price` and order lines stay per `unit`.
+
+Three RPCs keep on-hand and the ledger atomic (`security invoker`, RLS applies):
+- `record_stock_movement(p_product_id, p_building_id, p_direction, p_qty, p_unit, p_provider_id, p_unit_price, p_dests, p_receiver, p_note, p_actor_id, p_move_date, p_unit_factor default 1)` → adjusts `stock_levels.qty_now` (clamped ≥0), then inserts the `stock_movements` row.
 - `delete_stock_movement(p_id)` → reverses the balance, then deletes the row.
+- `set_product_pack(p_product_id, p_unit, p_pack_size, p_small_unit, p_count_in_packs)` → sets, changes or removes a pack size, converting balance and history where needed.
 
 Data layer: `src/lib/data/stock.ts` (`getProviders`, `getProducts`, `getMovements`, `getMovementsForProduct`, `getOrders`) reads; `src/lib/actions/stock.ts` (`saveProduct`, `deleteProduct`, `saveProvider`, `deleteProvider`, `recordMovement`, `deleteMovement`, `placeOrder`, `getItemHistory`) writes - all scoped `building_id = 'wesley'` (constant this phase), each write action `revalidatePath("/portal/stock")`. Orders split the draft cart **by provider** into one `orders` row + `order_lines` per PO. Stock status derives client-side via `stockLevel(qtyNow, par)`.
 

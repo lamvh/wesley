@@ -70,7 +70,7 @@ Every `/portal/**` segment has a `loading.tsx` rendered as the Suspense fallback
 
 ## Responsive (mobile)
 
-Design source: `.design-src/victoria-mt-eden.dc.html` (canvas: `Victoria - Mobile.dc.html`, every screen at 390px). Breakpoints follow the design: **≤1024px** two-column splits collapse to one; **≤860px** the sidebar is replaced by a bottom tab bar; **≤680px** card grids go single-column and section padding trims.
+Design source: `.design-src/victoria-mt-eden.dc.html` (canvas: `Victoria - Mobile.dc.html`, every screen at 390px). Breakpoints follow the design: **≤1024px** two-column splits collapse to one; **≤860px** the sidebar is replaced by a bottom tab bar (Dashboard, Residents, Roster, Meals, Stock, More); **≤680px** card grids go single-column and section padding trims.
 
 | Width | Sidebar | Nav affordance | Topbar |
 |---|---|---|---|

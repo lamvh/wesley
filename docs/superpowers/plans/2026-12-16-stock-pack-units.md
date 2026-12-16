@@ -18,8 +18,9 @@
 - Renaming/removing a unit used only as the small unit: carried over / refused.
 
 ## Tasks
-- [ ] 1. `src/lib/stock-pack.ts` + `scripts/db/verify-stock-pack.mts`: `formatStockQty(qty, pack)`, `onHandInPacks(product)`, `wholeUnitFor(qty, pack)`, `parsePackWording(unit, units)`.
-- [ ] 2. Migration `20261216100000_stock_pack_units.sql`: `products.pack_size/small_unit`, `stock_movements.unit_factor`, `record_stock_movement(+p_unit_factor default 1)`, `set_product_pack(...)`. Mirror in the mock DB. Test on a throwaway local Postgres.
-- [ ] 3. Data + actions: `getProducts`, movement mapping, `saveProduct`, `recordMovement`, units rename/delete, dashboard low stock.
-- [ ] 4. UI: item form pack fields, in/out unit toggle, row, history, ledger, order tab.
-- [ ] 5. Back up and migrate the live DB, tsc/eslint/build, browser check in demo mode, docs + master plan.
+- [x] 1. `src/lib/stock-pack.ts` + `scripts/db/verify-stock-pack.mts`: `formatStockQty(qty, pack)`, `onHandInPacks(product)`, `wholeUnitFor(qty, pack)`, `parsePackWording(unit, units)`.
+- [x] 2. Migration `20261216100000_stock_pack_units.sql`: `products.pack_size/small_unit`, `stock_movements.unit_factor`, `record_stock_movement(+p_unit_factor default 1)`, `set_product_pack(...)`. Mirror in the mock DB. Test on a throwaway local Postgres.
+- [x] 3. Data + actions: `getProducts`, movement mapping, `saveProduct`, `recordMovement`, units rename/delete, dashboard low stock.
+- [x] 4. UI: item form pack fields, in/out unit toggle, row, history, ledger, order tab.
+- [x] 5. Live stock tables backed up, tsc/eslint, browser check in demo mode, docs + master plan.
+- [ ] 6. Apply the migration to the live DB (blocked: `SUPABASE_DB_URL` uses the IPv6-only direct host; needs the Session pooler URL). Deploy the code only after this.
