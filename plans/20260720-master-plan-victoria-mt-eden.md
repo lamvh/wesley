@@ -132,6 +132,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 🖱️ **Stock → Inventory: bấm cả dòng sản phẩm để mở lịch sử nhập/xuất** (`stock-item-row.tsx`), nút sửa/xoá vẫn riêng.
 - **2026-12-16** — 📦 **Nhập kho Medical thật vào Supabase:** 71 sản phẩm, 81 lượt nhập, 47 lượt xuất (file 26/10). Tồn khớp 100% với file; câu gốc giữ trong note. Chưa có giá, nhà cung cấp, par.
 - **2026-12-16** — 👥 **Nhập 77 cư dân thật vào Supabase** (54 Wesley, 23 The Lodge) + 75 phòng, từ danh sách tháng 11/2026. Ghi thẳng vào DB, không để dữ liệu cá nhân trong repo. Ngày nhập viện bị Excel đảo ngày/tháng ở 8 dòng đã sửa lại.
 - **2026-12-16** — 🔌 **Nối lại Supabase (project mới), migration viết lại từ đầu.** Env mới, server-only (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`), tên khác hẳn project cũ để không nối nhầm. Không phân quyền theo vai trò (user chốt: 1-2 người, full quyền) — 1 luật RLS: có tài khoản = toàn quyền, không có = không thấy gì. Verify: tsc + eslint sạch, build OK, migration + check RLS pass trên PGlite, smoke test 3 chế độ env. Đã chạy trên Supabase thật, test end-to-end pass. Docs: [supabase-setup.md](../docs/supabase-setup.md).

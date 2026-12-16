@@ -5,7 +5,10 @@ import type { Product } from "@/types/domain";
 
 // One inventory line: status dot / name + par+provider+price / level bar /
 // qty / status pill / history-edit-delete actions. Dot/bar/pill colour all
-// derive from qty vs par (stockLevel helper). Private to the inventory tab.
+// derive from qty vs par (stockLevel helper). Clicking anywhere on the row opens
+// the in/out history: the name is a button stretched over the row (so keyboard
+// and screen readers get it too), with edit/delete layered above it. Private to
+// the inventory tab.
 export function StockItemRow({
   product,
   providerName,
@@ -24,10 +27,16 @@ export function StockItemRow({
   return (
     // Desktop: one line. Phone (<640px): flex-wrap drops the pill + actions
     // cluster onto a second line so name and qty keep the full width.
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-[10px] border-b border-line-divider px-5 py-[13px] max-sm:px-4">
+    <div className="relative flex flex-wrap items-center gap-x-4 gap-y-[10px] border-b border-line-divider px-5 py-[13px] transition-colors hover:bg-cream max-sm:px-4">
       <span className={cn("size-[9px] shrink-0 rounded-full", swatch.dot)} />
       <div className="min-w-0 flex-1">
-        <div className="text-[14.5px] font-semibold text-ink">{product.name}</div>
+        <button
+          type="button"
+          onClick={onHistory}
+          className="cursor-pointer text-left text-[14.5px] font-semibold text-ink outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy"
+        >
+          {product.name}
+        </button>
         <div className="text-[12.5px] text-ink-faint">
           Par {product.par} {product.unit} · {providerName} · ${product.price.toFixed(2)}
         </div>
@@ -46,7 +55,7 @@ export function StockItemRow({
             {status}
           </span>
         </div>
-        <div className="flex shrink-0 gap-[6px] max-sm:ml-auto max-sm:gap-2">
+        <div className="relative z-10 flex shrink-0 gap-[6px] max-sm:ml-auto max-sm:gap-2">
           <button
             type="button"
             onClick={onHistory}
