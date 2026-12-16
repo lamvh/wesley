@@ -20,14 +20,15 @@ export async function getProviders(): Promise<Provider[]> {
 export async function getProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("products")
-    .select("id,name,store,category,unit,price,provider_id,par,stock_levels(qty_now)")
+    .select("id,name,store,category,unit,price,provider_id,par,note,description,link_url,stock_levels(qty_now)")
     .eq("building_id", BUILDING).order("name");
   if (error) throw new Error(`Failed to load products: ${error.message}`);
   return (data ?? []).map((r) => {
     const lvl = Array.isArray(r.stock_levels) ? r.stock_levels[0] : r.stock_levels;
     return { id: r.id, name: r.name, store: toStockStore(r.store), cat: r.category, unit: r.unit ?? "",
       price: Number(r.price), prov: r.provider_id ?? "", par: r.par,
-      qtyNow: lvl?.qty_now ?? 0 };
+      qtyNow: lvl?.qty_now ?? 0,
+      note: r.note ?? undefined, description: r.description ?? undefined, imageUrl: r.link_url ?? undefined };
   });
 }
 
@@ -52,7 +53,7 @@ function normalize(r: any) {
   return { ...r, item_name: r.products?.name, actor_name: r.app_users?.name };
 }
 
-export async function getMovements(limit = 100): Promise<StockMovement[]> {
+export async function getMovements(limit = 1000): Promise<StockMovement[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("stock_movements")
     .select(MOVE_COLS).eq("building_id", BUILDING)

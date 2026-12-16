@@ -482,6 +482,12 @@ export interface Product {
   prov: string;
   par: number;
   qtyNow: number;
+  /** Short remark shown on the inventory row. */
+  note?: string;
+  /** Longer description, shown when the item is opened. */
+  description?: string;
+  /** http(s) address of the product photo. */
+  imageUrl?: string;
 }
 
 /** cart[productId] = quantity */

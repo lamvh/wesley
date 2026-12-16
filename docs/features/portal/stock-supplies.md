@@ -23,12 +23,12 @@ Header (title + `{building} · Kho {store}` sub + tab-specific action button) �
 | Tab | Component | Notes |
 |-----|-----------|-------|
 | Header | inline | sub = `{active building} · Kho {store} · inventory, stock in/out, ordering & providers`; action button swaps per tab (`+ Add item` / `View inventory` / `Auto-fill reorder` / `+ Add provider`) |
-| Inventory | `inventory-tab` + `stock-group` + `stock-item-row` | **Editable** catalog. 4 KPIs (items tracked / low stock / reorder now / on order - placed-order line count), search + low-stock toggle, category chips, category groups with item rows (par, progress bar via `stockLevel`, status pill, edit/history/delete actions). Clicking anywhere on a row opens its in/out history |
-| Stock in/out | `movements-tab` + `movement-log` + `record-movement-panel` + `dest-rows` + `search-select` | Movement **ledger**. 3 rolling-7-day KPIs (stock in / stock out / net), two-column grid: global log (left, deletable) + record-movement form (right, in vs out direction). Item and destination are type-to-filter pickers, see below |
+| Inventory | `inventory-tab` + `stock-group` + `stock-item-row` | **Editable** catalog. One toolbar: search, category select, status filters that double as counts (All / Low / Reorder / Out). Compact rows: photo, name, note/description, qty, **+ In / − Out** (+/− on phones), edit; par bar, provider and price only once recorded. Clicking anywhere else on a row opens the item |
+| In/out | `movements-tab` + `movement-log` | Movement **ledger** at full width: search, All/In/Out filter, 7-day totals, 50 rows at a time (up to the latest 1000), stacked cards on phones. Undo reverses the balance and removes the entry |
 | Place order | `order-tab` + `qty-stepper` | Left: product rows with price, on-hand/par, −/qty/+ stepper. Right (sticky): order draft grouped **by provider** (separate POs), subtotals, total, Place order / Clear draft - **persists** to Supabase |
 | Providers | `providers-tab` | Provider **CRUD** cards (avatar, category, Preferred/Approved, lead time / terms / email / phone, edit/delete, "New order from {name}" → order tab) |
 
-Shared modals (owned by `StockView`): `stock-item-form` (add/edit product), `provider-form` (add/edit provider), `item-history-modal` (per-product movement history via `getItemHistory`), `confirm-delete-modal` (products, providers, movements all route through one confirm dialog).
+Shared modals (owned by `StockView`): `stock-item-form` (add/edit product), `provider-form` (add/edit provider), `item-history-modal` (the opened item: in/out buttons, `product-details` with photo, note and description, Edit/Remove, then movement history via `getItemHistory`), `confirm-delete-modal` (products, providers, movements all route through one confirm dialog).
 
 ## Data flow
 RSC `page.tsx` calls `src/lib/data/stock.ts` (`getProviders`, `getProducts`, `getMovements`, `getOrders`) and passes the results into `<StockView>` as props - no client-side fetching for initial load. Writes go through Server Actions in `src/lib/actions/stock.ts`:
@@ -41,6 +41,14 @@ RSC `page.tsx` calls `src/lib/data/stock.ts` (`getProviders`, `getProducts`, `ge
 
 All actions `revalidatePath("/portal/stock")` on success. RLS: `{table}_read`/`{table}_write` policies, authenticated-only (see `docs/03-data-model.md`).
 
+## Recording stock in/out
+`record-movement-modal` (+ `dest-rows`, `search-select`) opens from the page header (blank item), any inventory row or the opened item (item filled in). It previews the resulting balance, blocks issuing more than is on hand, and "Save & next item" keeps direction and date for the next entry. Bottom sheet on phones.
+
+Every on-hand change is in the ledger with its actor: stock in, stock out, a new item's opening stock, and a count corrected in the item form (shown as "Adjusted", note `Count corrected: 3 → 10`). `saveProduct` never writes `stock_levels` directly, and skips the count when the form's value was not touched.
+
+## Item details
+`products.note`, `description` and `link_url` are optional and edited in the item form. `link_url` is the address of the **product photo** (`Product.imageUrl`; http/https only, checked in `saveProduct` and by the DB). `product-image` shows it on the row, in the opened item, while recording and as a live preview in the form; a missing or broken address shows a neutral box. Search covers notes and descriptions.
+
 ## Variants & states (client)
 - `store` ∈ {medical, general}; `tab` ∈ {inventory, movements, order, providers}; `cart: Record<productId, qty>`; `orderPlaced`.
 - Item/provider forms: add mode (`editProduct`/`editProvider` = null) vs edit mode (populated).
@@ -50,7 +58,7 @@ All actions `revalidatePath("/portal/stock")` on success. RLS: `{table}_read`/`{
 ## Interactions
 - `bumpCartQty(id, ±1)`, `autoFillReorder()` (tops every below-par product to par), `placeCartOrder()` (calls `placeOrder` action, clears cart → success state), `clearCart()`.
 - Tab switch + provider "New order" button switch tabs. Header action button dispatches per active tab.
-- Record-movement panel remounts (key bump) after a successful save so its local direction/dest-row state resets.
+- Record-movement modal remounts (key bump) per entry so its fields start fresh.
 
 ## Pickers (Stock in/out)
 `search-select.tsx` is a small type-to-filter combobox used where a plain `<select>` stopped scaling. The visible input carries no `name` - the committed value posts through a hidden input - so what the user reads (a label) and what the form sends (an id) can differ.

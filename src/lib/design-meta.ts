@@ -55,7 +55,7 @@ export const activityCatMeta: Record<ActivityCategory, Swatch> = {
   faith: swatch("text-gold-text", "bg-gold-tint", "bg-gold-text"),
 };
 
-export type StockLevel = "In stock" | "Low" | "Reorder";
+export type StockLevel = "In stock" | "Low" | "Reorder" | "Out";
 
 export interface StockMeta {
   status: StockLevel;
@@ -63,8 +63,10 @@ export interface StockMeta {
   swatch: Swatch;
 }
 
-/** Stock level from qty/par ratio (>=1 In stock, >=0.5 Low, <0.5 Reorder). */
+/** Stock level from qty/par ratio (>=1 In stock, >=0.5 Low, <0.5 Reorder).
+ *  Nothing on hand is "Out" whatever the par, so items without a par still show it. */
 export function stockLevel(qty: number, par: number): StockMeta {
+  if (qty <= 0) return { status: "Out", pct: 0, swatch: swatch("text-rust", "bg-rust-tint", "bg-rust") };
   const ratio = par > 0 ? qty / par : 1;
   const pct = Math.min(100, Math.round(ratio * 100));
   if (ratio < 0.5) return { status: "Reorder", pct, swatch: swatch("text-terracotta", "bg-terracotta-tint", "bg-terracotta") };

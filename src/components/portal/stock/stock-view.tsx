@@ -2,9 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { getBuildingById } from "@/lib/mock-data";
-import { useBuilding } from "@/lib/building-context";
-import { PortalPageHeader } from "@/components/shared/portal-page-header";
 import { Button } from "@/components/ui/button";
 import { deleteProduct, deleteProvider, placeOrder } from "@/lib/actions/stock";
 import { stockLevel } from "@/lib/design-meta";
@@ -15,26 +12,26 @@ import { OrderTab } from "@/components/portal/stock/order-tab";
 import { ProvidersTab } from "@/components/portal/stock/providers-tab";
 import { StockItemForm } from "@/components/portal/stock/stock-item-form";
 import { ProviderForm } from "@/components/portal/stock/provider-form";
+import { RecordMovementModal, type RecordMovementStart } from "@/components/portal/stock/record-movement-modal";
 import { ItemHistoryModal } from "@/components/portal/stock/item-history-modal";
 import { ConfirmDeleteModal } from "@/components/portal/stock/confirm-delete-modal";
 import type { OrderCategory, OrderRow, CartGroup, CartLine } from "@/components/portal/stock/order-tab";
-import type { Provider, Product, StockMovement, Order } from "@/types/domain";
+import type { MovementDir, Provider, Product, StockMovement, Order } from "@/types/domain";
 import { StockStoreSwitcher } from "@/components/portal/stock/stock-store-switcher";
-import { DEFAULT_STOCK_STORE, STOCK_STORES, stockStoreLabel, type StockStore } from "@/lib/stock-stores";
+import { DEFAULT_STOCK_STORE, STOCK_STORES, type StockStore } from "@/lib/stock-stores";
 
 type Tab = "inventory" | "movements" | "order" | "providers";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "inventory", label: "Inventory" },
-  { key: "movements", label: "Stock in/out" },
-  { key: "order", label: "Place order" },
+  { key: "movements", label: "In/out" },
+  { key: "order", label: "Order" },
   { key: "providers", label: "Providers" },
 ];
 
-// Header action button label swaps per tab.
-const HEADER_ACTION_LABEL: Record<Tab, string> = {
+// Header action button label swaps per tab (in/out has its own two buttons).
+const HEADER_ACTION_LABEL: Partial<Record<Tab, string>> = {
   inventory: "+ Add item",
-  movements: "View inventory",
   order: "Auto-fill reorder",
   providers: "+ Add provider",
 };
@@ -49,9 +46,6 @@ interface StockViewProps {
 }
 
 export function StockView({ providers, products: allProducts, movements: allMovements, orders: allOrders, roomOptions }: StockViewProps) {
-  const { buildingId } = useBuilding();
-  const buildingName = getBuildingById(buildingId).name;
-
   // The screen shows ONE store at a time. Everything below works on the
   // store-scoped `products` / `movements` / `orders`, so each tab, KPI and the
   // order cart only ever see the store on screen.
@@ -90,6 +84,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
   const [itemFormOpen, setItemFormOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [record, setRecord] = useState<(RecordMovementStart & { seq: number }) | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
@@ -235,6 +230,16 @@ export function StockView({ providers, products: allProducts, movements: allMove
     setItemFormOpen(true);
   }
 
+  // `seq` changes per entry so the modal remounts with fresh fields.
+  function openRecord(start: RecordMovementStart) {
+    setRecord((prev) => ({ ...start, seq: (prev?.seq ?? 0) + 1 }));
+  }
+
+  function recordFor(product: Product, dir: MovementDir) {
+    setHistoryProduct(null);
+    openRecord({ dir, productId: product.id });
+  }
+
   function openHistory(id: string) {
     setHistoryProduct(products.find((p) => p.id === id) ?? null);
   }
@@ -286,36 +291,57 @@ export function StockView({ providers, products: allProducts, movements: allMove
   }
 
   return (
-    <div className="mx-auto max-w-[1180px]">
-      <PortalPageHeader
-        title="Stock & supplies"
-        sub={`${buildingName} · Kho ${stockStoreLabel(store)} · inventory, stock in/out, ordering & providers`}
-        actions={
+    <div className="mx-auto max-w-[1480px]">
+      {/* One compact bar instead of a hero header, so items start high on the page. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="font-serif text-[24px] font-semibold leading-tight text-ink max-sm:text-[21px]">Stock & supplies</h1>
+        <div className="max-sm:order-3 max-sm:w-full">
+          <StockStoreSwitcher value={store} onChange={switchStore} counts={storeCounts} />
+        </div>
+        {HEADER_ACTION_LABEL[tab] && (
           <Button
             onClick={onHeaderAction}
-            className="h-auto rounded-[11px] bg-navy px-4 py-[9px] text-[14px] font-semibold text-cream hover:bg-navy/90"
+            className="ml-auto h-auto rounded-[11px] bg-navy px-4 py-2 text-[13.5px] font-semibold text-cream hover:bg-navy/90"
           >
             {HEADER_ACTION_LABEL[tab]}
           </Button>
-        }
-      />
+        )}
+      </div>
 
-      <StockStoreSwitcher value={store} onChange={switchStore} counts={storeCounts} />
-
-      <div className="mt-5 tab-track inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={cn(
-              "rounded-full px-[18px] py-[9px] text-[14px] font-semibold transition",
-              tab === t.key ? "bg-navy-deep text-cream" : "text-ink-muted",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex gap-1 rounded-full border border-line-soft bg-toggle-track p-1 max-sm:grid max-sm:w-full max-sm:grid-cols-4">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "cursor-pointer rounded-full px-[18px] py-[7px] text-[13.5px] font-semibold transition max-sm:px-1 max-sm:py-[9px] max-sm:text-[13px]",
+                tab === t.key ? "bg-navy-deep text-cream" : "text-ink-muted",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {(tab === "inventory" || tab === "movements") && (
+          <div className="grid grid-cols-2 gap-2 max-sm:w-full">
+            {(["in", "out"] as const).map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                disabled={products.length === 0}
+                onClick={() => openRecord({ dir, productId: "" })}
+                className={cn(
+                  "cursor-pointer rounded-[11px] px-5 py-2 text-[13.5px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40 max-sm:py-[10px]",
+                  dir === "in" ? "bg-sage" : "bg-rust",
+                )}
+              >
+                {dir === "in" ? "+ Stock in" : "− Stock out"}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {tab === "inventory" && (
@@ -325,11 +351,11 @@ export function StockView({ providers, products: allProducts, movements: allMove
           onOrderCount={onOrderCount}
           onEdit={openEditItem}
           onHistory={openHistory}
-          onDelete={requestDeleteProduct}
+          onRecord={recordFor}
         />
       )}
       {tab === "movements" && (
-        <MovementsTab movements={movements} products={products} providers={providers} roomOptions={roomOptions} />
+        <MovementsTab movements={movements} providers={providers} />
       )}
       {tab === "order" && (
         <OrderTab
@@ -361,10 +387,31 @@ export function StockView({ providers, products: allProducts, movements: allMove
       {providerFormOpen && (
         <ProviderForm provider={editProvider} onClose={closeProviderForm} />
       )}
+      {record && (
+        <RecordMovementModal
+          key={record.seq}
+          start={record}
+          products={products}
+          providers={providers}
+          roomOptions={roomOptions}
+          onNext={openRecord}
+          onClose={() => setRecord(null)}
+        />
+      )}
       <ItemHistoryModal
         key={historyProduct?.id ?? "none"}
         open={historyProduct !== null}
         product={historyProduct}
+        providerName={historyProduct ? providerName(historyProduct.prov) : ""}
+        onRecord={recordFor}
+        onEdit={(product) => {
+          setHistoryProduct(null);
+          openEditItem(product);
+        }}
+        onDelete={(product) => {
+          setHistoryProduct(null);
+          requestDeleteProduct(product);
+        }}
         onClose={() => setHistoryProduct(null)}
       />
       <ConfirmDeleteModal

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { ProductImage } from "@/components/portal/stock/product-image";
 import { saveProduct } from "@/lib/actions/stock";
 import type { Product, Provider } from "@/types/domain";
 import { STOCK_STORES, type StockStore } from "@/lib/stock-stores";
@@ -72,6 +73,8 @@ export function StockItemForm({
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState(saveProduct, {});
+  // Controlled so the photo previews as soon as a link is pasted.
+  const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
   const wasPending = useRef(false);
   const editing = Boolean(product);
 
@@ -108,6 +111,7 @@ export function StockItemForm({
 
         <form action={action} className="flex flex-col gap-4 px-[26px] py-6">
           {product && <input type="hidden" name="id" value={product.id} />}
+          {product && <input type="hidden" name="qtyShown" value={product.qtyNow} />}
 
           <Field
             label="Item name"
@@ -166,6 +170,32 @@ export function StockItemForm({
               defaultValue={product?.price}
               placeholder="0.00"
             />
+          </div>
+
+          <Field label="Note" name="note" defaultValue={product?.note} placeholder="Short remark shown in the list, e.g. expires 03/2027" />
+          <label className="flex flex-col gap-[6px]">
+            <span className={labelCls}>Description</span>
+            <textarea
+              name="description"
+              rows={3}
+              defaultValue={product?.description}
+              placeholder="What it is, what it is used for, pack size…"
+              className={fieldCls}
+            />
+          </label>
+          <div className="flex items-end gap-3">
+            <ProductImage src={imageUrl} alt="Photo preview" iconSize={22} className="size-[68px] rounded-[11px]" />
+            <label className="flex min-w-0 flex-1 flex-col gap-[6px]">
+              <span className={labelCls}>Image link</span>
+              <input
+                name="imageUrl"
+                type="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value.trim())}
+                placeholder="https://… (address of the photo itself)"
+                className={fieldCls}
+              />
+            </label>
           </div>
 
           {state.error && (

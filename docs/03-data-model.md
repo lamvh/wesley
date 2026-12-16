@@ -175,7 +175,7 @@ Real catalogue: `supabase/seed/0009_cliffyhill_stock.sql` (from `scripts/db/emit
 
 ```sql
 providers(id, building_id, name, category, contact_email, phone, lead_time, terms, preferred, color, tint, created_at)
-products(id, building_id, name, category, unit, price, provider_id, par, created_at)
+products(id, building_id, name, store, category, unit, price, provider_id, par, note, description, link_url, created_at)
 stock_levels(product_id, building_id, qty_now, updated_at)          -- pk (product_id, building_id); on-hand lives HERE, not on products
 stock_movements(id, building_id, product_id, direction 'in'|'out', qty, after_qty, unit,
                  provider_id, unit_price, dests jsonb, receiver, note, actor_id, moved_at, move_date)

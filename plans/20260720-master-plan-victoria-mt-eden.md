@@ -132,6 +132,8 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 📱 **Stock: tối ưu toàn trang cho mobile + desktop.** Đầu trang gộp gọn, nút nhập/xuất ngay trên từng món, nhật ký đọc được trên điện thoại. Sửa số On hand và tồn đầu kỳ giờ cũng ghi vào nhật ký (trước đây đổi không dấu vết).
+- **2026-12-16** — 🗂️ **Stock: dòng sản phẩm gọn hơn + ghi chú, mô tả, ảnh sản phẩm** (dán link ảnh, hiện ngay trên dòng). Migration `20261216080000_product_details.sql` đã chạy trên Supabase.
 - **2026-12-16** — 🖱️ **Stock → Inventory: bấm cả dòng sản phẩm để mở lịch sử nhập/xuất** (`stock-item-row.tsx`), nút sửa/xoá vẫn riêng.
 - **2026-12-16** — 📦 **Nhập kho Medical thật vào Supabase:** 71 sản phẩm, 81 lượt nhập, 47 lượt xuất (file 26/10). Tồn khớp 100% với file; câu gốc giữ trong note. Chưa có giá, nhà cung cấp, par.
 - **2026-12-16** — 👥 **Nhập 77 cư dân thật vào Supabase** (54 Wesley, 23 The Lodge) + 75 phòng, từ danh sách tháng 11/2026. Ghi thẳng vào DB, không để dữ liệu cá nhân trong repo. Ngày nhập viện bị Excel đảo ngày/tháng ở 8 dòng đã sửa lại.

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { STOCK_STORES, type StockStore } from "@/lib/stock-stores";
 
-// Store picker at the top of Stock & supplies: Medical care | General use.
+// Compact store picker beside the page title: Medical care | General use.
 // Each option shows how many items it holds and how many are below par, so a
 // store needing attention is visible before switching to it.
 export function StockStoreSwitcher({
@@ -16,7 +16,7 @@ export function StockStoreSwitcher({
   counts: Record<StockStore, { items: number; low: number }>;
 }) {
   return (
-    <div role="tablist" aria-label="Stock store" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div role="tablist" aria-label="Stock store" className="inline-grid grid-cols-2 gap-1 rounded-xl border border-line-soft bg-cream-2 p-1 max-sm:grid max-sm:w-full">
       {STOCK_STORES.map((s) => {
         const active = s.id === value;
         const { items, low } = counts[s.id];
@@ -26,22 +26,16 @@ export function StockStoreSwitcher({
             type="button"
             role="tab"
             aria-selected={active}
+            title={s.hint}
             onClick={() => onChange(s.id)}
             className={cn(
-              "flex items-center justify-between rounded-[16px] border px-5 py-4 text-left transition",
-              active ? "border-navy bg-navy text-cream" : "border-line-soft bg-cream-2 text-ink hover:border-navy/40",
+              "flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[9px] px-4 py-[7px] text-[13.5px] font-semibold transition max-sm:px-2 max-sm:py-[9px]",
+              active ? "bg-navy text-cream" : "text-ink-soft hover:bg-cream",
             )}
           >
-            <span>
-              <span className="block font-serif text-[20px] font-semibold leading-tight">Kho {s.label}</span>
-              <span className={cn("mt-1 block text-[12.5px]", active ? "text-cream/70" : "text-ink-muted")}>{s.hint}</span>
-            </span>
-            <span className="ml-4 shrink-0 text-right">
-              <span className="block text-[22px] font-semibold leading-none">{items}</span>
-              <span className={cn("mt-1 block text-[12px] font-semibold", low ? (active ? "text-gold" : "text-high") : active ? "text-cream/60" : "text-ink-faint")}>
-                {low ? `${low} below par` : "all stocked"}
-              </span>
-            </span>
+            {s.label}
+            <span className={cn("text-[12px]", active ? "text-cream/70" : "text-ink-faint")}>{items}</span>
+            {low > 0 && <span className={cn("text-[12px]", active ? "text-gold" : "text-high")}>{low} low</span>}
           </button>
         );
       })}

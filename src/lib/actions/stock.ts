@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { getCurrentUser } from "@/lib/db/current-user";
 import type { MovementDest } from "@/types/domain";
+import { adjustmentNote } from "@/lib/stock-adjustment";
+import { isWebUrl } from "@/lib/product-link";
 import { toStockStore } from "@/lib/stock-stores";
 
 const BUILDING = "wesley";
@@ -14,16 +16,40 @@ export async function saveProduct(_p: StockFormState, fd: FormData): Promise<Sto
   const id = str(fd, "id");
   const name = str(fd, "name");
   if (!name) return { error: "Name is required." };
+  // Rendered as an <img> source, so only real web addresses get in.
+  const imageUrl = str(fd, "imageUrl");
+  if (imageUrl && !isWebUrl(imageUrl)) return { error: "Image link must start with http:// or https://" };
   const fields = { name, store: toStockStore(str(fd, "store")), category: str(fd, "category") || "Other", unit: str(fd, "unit") || null,
-    price: num(fd, "price"), provider_id: str(fd, "provider") || null, par: num(fd, "par") };
+    price: num(fd, "price"), provider_id: str(fd, "provider") || null, par: num(fd, "par"),
+    note: str(fd, "note") || null, description: str(fd, "description") || null, link_url: imageUrl || null };
   const supabase = await createClient();
   const pid = id || `p-${Date.now()}`;
   const { error } = await supabase.from("products")
     .upsert({ id: pid, building_id: BUILDING, ...fields });
   if (error) return { error: error.message };
-  const { error: le } = await supabase.from("stock_levels")
-    .upsert({ product_id: pid, building_id: BUILDING, qty_now: num(fd, "qty"), updated_at: new Date().toISOString() });
-  if (le) return { error: le.message };
+  // On-hand never changes silently: a corrected count goes through the same
+  // ledger as stock in/out. Untouched counts are skipped, so a form left open
+  // while someone else issues stock can't put the old number back.
+  const counted = num(fd, "qty");
+  if (!Number.isInteger(counted) || counted < 0) return { error: "On hand must be a whole number, 0 or more." };
+  if (!id || counted !== num(fd, "qtyShown")) {
+    const { data: lvl, error: le } = await supabase.from("stock_levels")
+      .select("qty_now").eq("product_id", pid).eq("building_id", BUILDING).maybeSingle();
+    if (le) return { error: le.message };
+    const before = lvl?.qty_now ?? 0;
+    if (counted !== before) {
+      const me = await getCurrentUser();
+      const { error: moveError } = await supabase.rpc("record_stock_movement", {
+        p_product_id: pid, p_building_id: BUILDING, p_direction: counted > before ? "in" : "out",
+        p_qty: Math.abs(counted - before), p_unit: fields.unit, p_provider_id: null, p_unit_price: null,
+        p_dests: null, p_receiver: null,
+        p_note: id ? adjustmentNote(before, counted) : "Opening stock",
+        p_actor_id: me?.appUser?.id ?? null,
+        p_move_date: new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" }),
+      });
+      if (moveError) return { error: moveError.message };
+    }
+  }
   revalidatePath("/portal/stock");
   return {};
 }

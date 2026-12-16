@@ -17,7 +17,7 @@ import type { MovementDest } from "@/types/domain";
 // laundry) still go in as typed text.
 
 const smallFieldCls =
-  "w-full rounded-[9px] border border-input bg-cream px-2 py-[9px] text-[13px] text-ink outline-none focus:border-navy";
+  "w-full rounded-[11px] border border-input bg-cream-2 px-3 py-[10px] text-[14px] text-ink outline-none focus:border-navy max-sm:text-[16px]";
 
 export interface DestRow extends MovementDest {
   id: number;
@@ -46,14 +46,14 @@ export function DestRows({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[12.5px] font-bold text-ink-soft">Issue to rooms</span>
+        <span className="text-[12.5px] font-bold text-ink-soft">Issue to (room optional) and quantity</span>
         <span className="text-[12px] font-semibold text-rust">
           {total} {unit || "units"}
         </span>
       </div>
       <div className="flex flex-col gap-2">
         {dests.map((d) => (
-          <div key={d.id} className="grid grid-cols-[1fr_54px_32px] items-center gap-[7px]">
+          <div key={d.id} className="grid grid-cols-[1fr_76px_32px] items-center gap-[7px]">
             <SearchSelect
               options={roomOptions}
               value={d.key}
@@ -73,6 +73,7 @@ export function DestRows({
             />
             <input
               type="number"
+              inputMode="numeric"
               min="0"
               value={d.qty || ""}
               onChange={(e) => onUpdate(d.id, { qty: Number(e.target.value) || 0 })}
