@@ -38,7 +38,7 @@ Chi tiết từng luồng → xem **Track log** bên dưới. Việc chưa xong 
 - [x] Migration đã chạy, super admin đã tạo, 3 secret `SUPABASE_*` đã lên Worker `wesley`. Test trên DB thật: login, 19 trang, ghi/đọc/xoá, upload file, chặn người lạ — pass (Next server + Worker local).
 - [ ] Commit + push để Cloudflare deploy code mới (bản đang chạy vẫn là mock), rồi đăng nhập thử trên site thật.
 - [ ] Tắt "Allow new users to sign up" trên Supabase dashboard.
-- [ ] Dữ liệu thật: DB mới đang trống, `supabase/seed/*` viết cho schema cũ.
+- [ ] Dữ liệu thật: đã có cư dân + phòng; còn thiếu nhân viên, lịch trực, kho. `supabase/seed/*` viết cho schema cũ.
 - [ ] Port các `scripts/db/*` còn lại (vẫn đọc biến của project cũ).
 - Các mục SQL ①/③/④ bên dưới gắn với Supabase cũ → **không còn áp dụng** (migration đã xoá, schema mới = `supabase/migrations/20261216000000_init.sql`).
 
@@ -132,6 +132,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 👥 **Nhập 77 cư dân thật vào Supabase** (54 Wesley, 23 The Lodge) + 75 phòng, từ danh sách tháng 11/2026. Ghi thẳng vào DB, không để dữ liệu cá nhân trong repo. Ngày nhập viện bị Excel đảo ngày/tháng ở 8 dòng đã sửa lại.
 - **2026-12-16** — 🔌 **Nối lại Supabase (project mới), migration viết lại từ đầu.** Env mới, server-only (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`), tên khác hẳn project cũ để không nối nhầm. Không phân quyền theo vai trò (user chốt: 1-2 người, full quyền) — 1 luật RLS: có tài khoản = toàn quyền, không có = không thấy gì. Verify: tsc + eslint sạch, build OK, migration + check RLS pass trên PGlite, smoke test 3 chế độ env. Đã chạy trên Supabase thật, test end-to-end pass. Docs: [supabase-setup.md](../docs/supabase-setup.md).
 - **2026-12-16** — 🐛 **Lỗi deploy Cloudflare `Could not find compiled Open Next config`.** Root cause: `npx wrangler deploy` thấy project OpenNext thì gọi `opennextjs-cloudflare deploy` trước khi chạy `build.command`, nên chưa có `.open-next/`. Fix: đổi Deploy command trên dashboard thành `npx wrangler deploy --config wrangler.jsonc` (⏳ **cần làm tay trên dashboard**); sửa comment `wrangler.jsonc` + docs. Verify local: tái hiện lỗi; lệnh mới build xong, `--dry-run` pass (gzip ~2.2 MB). Chưa deploy thật. Docs: [implementation-guide.md](../docs/implementation-guide.md) §12b.
 - **2026-12-16** — 🐛 **Fix build Cloudflare (`npx wrangler preview`).** Root cause: `pnpm-workspace.yaml` thiếu `packages` (pnpm 9.10 fail ở bước install); sau đó repo chưa có wrangler config / OpenNext adapter. Fix: thêm `packages` + `allowBuilds` thật, `wrangler.jsonc`, `open-next.config.ts`, deps `@opennextjs/cloudflare` + `wrangler`. Verify local: install pnpm 9/10/11, `wrangler preview` với API giả lập, chạy Worker bằng workerd. Chưa verify trên Cloudflare thật (cần push). Docs: [implementation-guide.md](../docs/implementation-guide.md) §12b.
