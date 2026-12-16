@@ -17,9 +17,9 @@ import { cn } from "@/lib/utils";
 import { MARKETING_SITE_ENABLED } from "@/lib/site-flags";
 
 // Bottom tab bar shown ≤860px in place of the hidden sidebar (design: the
-// collapsed sidebar is real). Four primary destinations + a "More" sheet that
+// collapsed sidebar is real). Five primary destinations + a "More" sheet that
 // holds the full nav, the admin group and identity.
-const TAB_HREFS = ["/portal", "/portal/residents", "/portal/roster", "/portal/meals"];
+const TAB_HREFS = ["/portal", "/portal/residents", "/portal/roster", "/portal/meals", "/portal/stock"];
 
 export function MobileTabBar({
   identity,

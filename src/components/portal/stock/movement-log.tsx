@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { isAdjustment } from "@/lib/stock-adjustment";
+import { matchesSearch } from "@/lib/search-text";
 import { Icon } from "@/components/shared/icons";
+import { StockSearchToolbar, searchResultsCls } from "@/components/portal/stock/stock-search-toolbar";
 import type { MovementDest, MovementDir, Provider, StockMovement } from "@/types/domain";
 
 // Global movement ledger (all products) with search and an in/out filter:
@@ -66,29 +68,22 @@ export function MovementLog({
   const [shown, setShown] = useState(PAGE);
   const providerName = (id: string) => providers.find((p) => p.id === id)?.name ?? "Unknown provider";
 
-  const q = query.trim().toLowerCase();
   const filtered = movements.filter(
     (m) =>
       (dir === "all" || m.dir === dir) &&
-      (!q || `${m.item} ${detailsFor(m, providerName)} ${m.note ?? ""} ${m.by ?? ""}`.toLowerCase().includes(q)),
+      matchesSearch(query, [m.item, detailsFor(m, providerName), m.note, m.by]),
   );
 
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-[11px] border border-line-soft bg-cream-2 px-3 py-2 transition-colors focus-within:border-navy max-sm:min-w-0">
-          <Icon name="search" size={16} className="shrink-0 text-ink-faint" />
-          <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setShown(PAGE);
-            }}
-            placeholder="Search item, room, person…"
-            aria-label="Search movements"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint max-sm:text-[16px]"
-          />
-        </div>
+      <StockSearchToolbar
+        onChange={(text) => {
+          setQuery(text);
+          setShown(PAGE);
+        }}
+        placeholder="Item, room, person…"
+        label="Search movements"
+      >
         <div className="flex gap-1 rounded-[11px] border border-line-soft bg-cream-2 p-1">
           {DIR_FILTERS.map((f) => (
             <button
@@ -111,8 +106,9 @@ export function MovementLog({
         <span className="text-[12.5px] text-ink-muted max-sm:w-full">
           {filtered.length} entries · {summary}
         </span>
-      </div>
+      </StockSearchToolbar>
 
+      <div className={searchResultsCls(query)}>
       <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-cream-2">
         <div className={cn("hidden border-b border-line-divider px-5 py-2 text-[11.5px] font-bold uppercase tracking-[.4px] text-ink-faint", GRID)}>
           <div>Date</div>
@@ -129,7 +125,7 @@ export function MovementLog({
             <div
               key={m.id}
               className={cn(
-                "grid grid-cols-[minmax(0,1fr)_auto_32px] items-center gap-x-3 gap-y-[2px] border-b border-line-divider px-5 py-[7px] last:border-b-0 max-sm:px-3 max-sm:py-[10px]",
+                "grid grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-x-3 gap-y-[2px] border-b border-line-divider px-5 py-[7px] last:border-b-0 max-sm:px-3 max-sm:py-[10px]",
                 GRID,
               )}
             >
@@ -160,7 +156,7 @@ export function MovementLog({
                 onClick={() => onDelete(m.id)}
                 title="Undo / remove"
                 aria-label={`Undo movement: ${m.item}`}
-                className="flex size-8 cursor-pointer items-center justify-center justify-self-end rounded-[8px] text-ink-faint hover:bg-rust-tint hover:text-rust max-sm:order-3"
+                className="flex size-8 cursor-pointer items-center justify-center justify-self-end rounded-[8px] max-sm:size-10 text-ink-faint hover:bg-rust-tint hover:text-rust max-sm:order-3"
               >
                 <Icon name="trash" size={15} />
               </button>
@@ -182,6 +178,7 @@ export function MovementLog({
             {movements.length === 0 ? "No movements yet. Use Stock in or Stock out to start the log." : "No movements match."}
           </div>
         )}
+      </div>
       </div>
     </>
   );

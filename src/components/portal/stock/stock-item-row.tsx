@@ -6,7 +6,7 @@ import { formatStockQty, onHandInPacks } from "@/lib/stock-pack";
 import type { MovementDir, Product } from "@/types/domain";
 
 const moveBtn =
-  "flex h-[30px] cursor-pointer items-center justify-center gap-1 rounded-[8px] border px-[10px] text-[12.5px] font-bold max-sm:size-10 max-sm:rounded-[10px] max-sm:px-0 max-sm:text-[19px]";
+  "flex h-[30px] cursor-pointer items-center justify-center gap-1 rounded-[8px] border px-[10px] text-[12.5px] font-bold max-sm:size-11 max-sm:rounded-[11px] max-sm:px-0 max-sm:text-[19px]";
 
 // One compact inventory line: photo with status dot / name / note + description / status
 // pill (only when something needs attention) / qty + level bar / in, out, edit. Par, provider and price only appear
@@ -50,24 +50,31 @@ export function StockItemRow({
         <button
           type="button"
           onClick={onHistory}
-          className="cursor-pointer text-left text-[14px] font-semibold leading-snug text-ink outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy"
+          className="cursor-pointer text-left text-[14px] font-semibold leading-snug text-ink outline-none max-sm:text-[15px] after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy"
         >
           {product.name}
         </button>
+        {/* Phone: quantity and status under the name, which keeps its full width. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-[2px] text-[13.5px] font-semibold text-ink-soft sm:hidden">
+          {formatStockQty(product.qtyNow, product)}
+          {status !== "In stock" && (
+            <span className={cn("rounded-full px-2 py-[1px] text-[11px]", swatch.badge)}>{status}</span>
+          )}
+        </div>
         {hasInfo && (
           <div className="min-w-0 text-[12.5px] leading-snug text-ink-muted">
             {product.note && <div className="truncate font-medium text-ink-soft" title={product.note}>{product.note}</div>}
-            {product.description && <div className="truncate" title={product.description}>{product.description}</div>}
-            {facts.length > 0 && <div className="truncate text-ink-faint">{facts.join(" · ")}</div>}
+            {product.description && <div className="truncate max-sm:hidden" title={product.description}>{product.description}</div>}
+            {facts.length > 0 && <div className="truncate text-ink-faint max-sm:hidden">{facts.join(" · ")}</div>}
           </div>
         )}
       </div>
       {status !== "In stock" && (
-        <span className={cn("shrink-0 whitespace-nowrap rounded-full px-[9px] py-[3px] text-[11.5px] font-semibold", swatch.badge)}>
+        <span className={cn("shrink-0 whitespace-nowrap rounded-full max-sm:hidden px-[9px] py-[3px] text-[11.5px] font-semibold", swatch.badge)}>
           {status}
         </span>
       )}
-      <div className="min-w-[72px] shrink-0 text-right text-[14px] font-semibold text-ink-soft max-sm:min-w-0 max-sm:max-w-[84px]">
+      <div className="min-w-[72px] shrink-0 text-right text-[14px] font-semibold text-ink-soft max-sm:hidden">
         {product.packSize ? (
           <span className="text-[13px]">{formatStockQty(product.qtyNow, product)}</span>
         ) : (

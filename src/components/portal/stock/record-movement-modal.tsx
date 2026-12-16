@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { recordMovement } from "@/lib/actions/stock";
 import { DestRows, type DestRow } from "@/components/portal/stock/dest-rows";
@@ -108,9 +108,14 @@ export function RecordMovementModal({
     wasPending.current = pending;
   }, [pending, state.error]);
 
-  function onSubmit() {
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    // Submitted by hand: React resets selects after a form action, which would
+    // show "None" for a provider still chosen when a save is refused.
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
     const saved = `${dir === "in" ? "+" : "−"}${qty} ${unit} ${product?.name ?? ""}`;
     onSaved.current = again.current ? () => onNext({ dir, productId: "", date: fields.date, saved }) : onClose;
+    startTransition(() => action(data));
   }
 
   function updateDest(id: number, patch: Partial<DestRow>) {
@@ -140,7 +145,7 @@ export function RecordMovementModal({
         }}
         className="max-h-[92dvh] w-[520px] max-w-full overflow-y-auto rounded-[18px] border border-line-soft bg-cream max-sm:w-full max-sm:rounded-b-none"
       >
-        <form action={action} onSubmit={onSubmit} className="flex flex-col gap-3 p-5 max-sm:p-4">
+        <form onSubmit={onSubmit} className="flex flex-col gap-3 p-5 max-sm:p-4">
           <input type="hidden" name="dir" value={dir} />
           <input type="hidden" name="unit" value={unit} />
           {dir === "out" && (

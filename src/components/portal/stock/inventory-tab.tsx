@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/shared/icons";
+import { matchesSearch } from "@/lib/search-text";
+import { StockSearchToolbar, searchResultsCls } from "@/components/portal/stock/stock-search-toolbar";
 import { StockGroup } from "@/components/portal/stock/stock-group";
 import { onHandInPacks } from "@/lib/stock-pack";
 import type { MovementDir, Product, Provider } from "@/types/domain";
@@ -24,6 +25,7 @@ const STATUS_FILTERS: { key: StatusFilter; label: string; hint: string; tone: st
 export function InventoryTab({
   products,
   providers,
+  otherStore,
   onOrderCount,
   onEdit,
   onHistory,
@@ -31,6 +33,8 @@ export function InventoryTab({
 }: {
   products: Product[];
   providers: Provider[];
+  /** The store not on screen, so a search can point to items filed there. */
+  otherStore: { label: string; products: Product[]; onSwitch: () => void };
   onOrderCount: number;
   onEdit: (product: Product) => void;
   onHistory: (id: string) => void;
@@ -50,14 +54,15 @@ export function InventoryTab({
   // A category picked in one store may not exist in the other.
   const cat = categories.includes(catFilter) ? catFilter : "All";
 
-  const q = query.trim().toLowerCase();
+  const matches = (p: Product) => matchesSearch(query, [p.name, p.note, p.description, providerNameFor(p)]);
   const statusTest = STATUS_FILTERS.find((f) => f.key === status)!.test;
   const filtered = products.filter((p) => {
     if (cat !== "All" && p.cat !== cat) return false;
     if (!statusTest(p)) return false;
-    if (!q) return true;
-    return [p.name, p.note, p.description, providerNameFor(p)].some((t) => t?.toLowerCase().includes(q));
+    return matches(p);
   });
+  // An item filed in the other store shouldn't look like it doesn't exist.
+  const foundElsewhere = query.trim() ? otherStore.products.filter(matches).length : 0;
 
   const groups = categories
     .map((c) => ({ cat: c, items: filtered.filter((p) => p.cat === c) }))
@@ -65,17 +70,7 @@ export function InventoryTab({
 
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-[11px] border border-line-soft bg-cream-2 px-3 py-2 transition-colors focus-within:border-navy max-sm:min-w-0">
-          <Icon name="search" size={16} className="shrink-0 text-ink-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search items, notes or providers…"
-            aria-label="Search items"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint max-sm:text-[16px]"
-          />
-        </div>
+      <StockSearchToolbar onChange={setQuery} placeholder="Search items…" label="Search items">
         <select
           value={cat}
           onChange={(e) => setCatFilter(e.target.value)}
@@ -105,9 +100,28 @@ export function InventoryTab({
             </button>
           ))}
         </div>
-        {onOrderCount > 0 && <span className="text-[12.5px] font-semibold text-navy">{onOrderCount} on order</span>}
-      </div>
+        {onOrderCount > 0 && <span className="text-[12.5px] font-semibold text-navy max-sm:hidden">{onOrderCount} on order</span>}
+      </StockSearchToolbar>
 
+      <div className={searchResultsCls(query)}>
+      {query.trim() && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
+          <span role="status">{filtered.length} found</span>
+          {foundElsewhere > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setCatFilter("All");
+                setStatus("all");
+                otherStore.onSwitch();
+              }}
+              className="cursor-pointer rounded-[9px] bg-navy-tint px-3 py-[7px] font-semibold text-navy"
+            >
+              {foundElsewhere} in {otherStore.label} →
+            </button>
+          )}
+        </div>
+      )}
       <div className="mt-3 flex flex-col gap-3">
         {groups.map((g) => (
           <StockGroup
@@ -127,6 +141,7 @@ export function InventoryTab({
           {products.length === 0 ? "No items in this store yet." : "No items match these filters."}
         </div>
       )}
+      </div>
     </>
   );
 }

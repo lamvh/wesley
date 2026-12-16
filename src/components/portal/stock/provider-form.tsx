@@ -14,7 +14,7 @@ const CATEGORIES = [
 ] as const;
 
 const fieldCls =
-  "rounded-[11px] border border-input bg-cream-2 px-[14px] py-[10px] text-[14.5px] text-ink outline-none focus:border-navy";
+  "rounded-[11px] border border-input bg-cream-2 px-[14px] py-[10px] text-[14.5px] text-ink outline-none focus:border-navy max-sm:text-[16px]";
 const labelCls = "text-[12.5px] font-bold text-ink-soft";
 
 function Field({
@@ -79,13 +79,13 @@ export function ProviderForm({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-navy-deep/50 p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-navy-deep/50 p-6 backdrop-blur-sm max-sm:items-end max-sm:p-0"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-[560px] max-w-full overflow-y-auto rounded-[18px] border border-line-soft bg-cream"
+        className="max-h-[90vh] w-[560px] max-w-full overflow-y-auto rounded-[18px] border border-line-soft bg-cream max-sm:max-h-[94dvh] max-sm:w-full max-sm:rounded-b-none"
       >
-        <div className="flex items-start justify-between border-b border-line px-[26px] py-[22px]">
+        <div className="flex items-start justify-between border-b border-line px-[26px] py-[22px] max-sm:px-4 max-sm:py-3">
           <div>
             <h3 className="font-serif text-[24px] font-semibold text-ink">
               {editing ? "Edit provider" : "Add provider"}
@@ -102,7 +102,7 @@ export function ProviderForm({
           </button>
         </div>
 
-        <form action={action} className="flex flex-col gap-4 px-[26px] py-6">
+        <form action={action} className="flex flex-col gap-4 px-[26px] pt-6 max-sm:px-4 max-sm:pt-4">
           {provider && <input type="hidden" name="id" value={provider.id} />}
           <input type="hidden" name="preferred" value={preferred ? "true" : "false"} />
 
@@ -172,7 +172,8 @@ export function ProviderForm({
             </p>
           )}
 
-          <div className="mt-1 flex justify-end gap-[10px] border-t border-line pt-5">
+          {/* Always in view, so saving never needs a scroll to the end. */}
+          <div className="sticky bottom-0 z-10 -mx-[26px] mt-1 flex justify-end gap-[10px] border-t border-line bg-cream px-[26px] py-4 max-sm:-mx-4 max-sm:px-4 max-sm:pb-[max(12px,env(safe-area-inset-bottom))] max-sm:pt-3 max-sm:*:flex-1">
             <button
               type="button"
               onClick={onClose}

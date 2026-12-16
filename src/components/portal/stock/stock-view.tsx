@@ -9,6 +9,7 @@ import { stockLevel } from "@/lib/design-meta";
 import { InventoryTab } from "@/components/portal/stock/inventory-tab";
 import { MovementsTab } from "@/components/portal/stock/movements-tab";
 import type { RoomDestOption } from "@/lib/stock-dest-options";
+import { PhoneActionBar } from "@/components/portal/stock/phone-action-bar";
 import { OrderTab } from "@/components/portal/stock/order-tab";
 import { ProvidersTab } from "@/components/portal/stock/providers-tab";
 import { StockItemForm } from "@/components/portal/stock/stock-item-form";
@@ -54,6 +55,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
   // order cart only ever see the store on screen.
   const [store, setStore] = useState<StockStore>(DEFAULT_STOCK_STORE);
   const products = useMemo(() => allProducts.filter((p) => p.store === store), [allProducts, store]);
+  const otherProducts = useMemo(() => allProducts.filter((p) => p.store !== store), [allProducts, store]);
   const movements = useMemo(() => {
     const ids = new Set(products.map((p) => p.id));
     return allMovements.filter((m) => ids.has(m.productId));
@@ -176,9 +178,8 @@ export function StockView({ providers, products: allProducts, movements: allMove
   const cartTotalLabel = `$${cartTotal.toFixed(2)}`;
   const cartEmpty = cartCount === 0;
 
-  function bumpCartQty(id: string, delta: number) {
+  function setCartQty(id: string, qty: number) {
     setCart((prev) => {
-      const qty = (prev[id] ?? 0) + delta;
       const next = { ...prev };
       if (qty <= 0) delete next[id];
       else next[id] = qty;
@@ -302,6 +303,22 @@ export function StockView({ providers, products: allProducts, movements: allMove
     });
   }
 
+  // In the header on larger screens, pinned to the bottom on phones.
+  const recordButtons = (["in", "out"] as const).map((dir) => (
+      <button
+        key={dir}
+        type="button"
+        disabled={products.length === 0}
+        onClick={() => openRecord({ dir, productId: "" })}
+        className={cn(
+          "cursor-pointer rounded-[11px] px-5 py-2 text-[13.5px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-[50px] max-sm:text-[15px]",
+          dir === "in" ? "bg-sage" : "bg-rust",
+        )}
+      >
+        {dir === "in" ? "+ Stock in" : "− Stock out"}
+      </button>
+  ));
+
   return (
     <div className="mx-auto max-w-[1480px]">
       {/* One compact bar instead of a hero header, so items start high on the page. */}
@@ -348,22 +365,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
           ))}
         </div>
         {(tab === "inventory" || tab === "movements") && (
-          <div className="grid grid-cols-2 gap-2 max-sm:w-full">
-            {(["in", "out"] as const).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                disabled={products.length === 0}
-                onClick={() => openRecord({ dir, productId: "" })}
-                className={cn(
-                  "cursor-pointer rounded-[11px] px-5 py-2 text-[13.5px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40 max-sm:py-[10px]",
-                  dir === "in" ? "bg-sage" : "bg-rust",
-                )}
-              >
-                {dir === "in" ? "+ Stock in" : "− Stock out"}
-              </button>
-            ))}
-          </div>
+          <div className="grid grid-cols-2 gap-2 max-sm:hidden">{recordButtons}</div>
         )}
       </div>
 
@@ -371,6 +373,11 @@ export function StockView({ providers, products: allProducts, movements: allMove
         <InventoryTab
           products={products}
           providers={providers}
+          otherStore={{
+            label: STOCK_STORES.find((s) => s.id !== store)!.label,
+            products: otherProducts,
+            onSwitch: () => switchStore(STOCK_STORES.find((s) => s.id !== store)!.id),
+          }}
           onOrderCount={onOrderCount}
           onEdit={openEditItem}
           onHistory={openHistory}
@@ -390,7 +397,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
           cartEmpty={cartEmpty}
           orderPlaced={orderPlaced}
           orderError={orderError}
-          onBump={bumpCartQty}
+          onSetQty={setCartQty}
           onPlace={placeCartOrder}
           onClear={clearCart}
         />
@@ -402,6 +409,12 @@ export function StockView({ providers, products: allProducts, movements: allMove
           onEdit={openEditProvider}
           onDelete={requestDeleteProvider}
         />
+      )}
+
+      {(tab === "inventory" || tab === "movements") && (
+        <PhoneActionBar>
+          <div className="grid grid-cols-2 gap-2">{recordButtons}</div>
+        </PhoneActionBar>
       )}
 
       {itemFormOpen && (

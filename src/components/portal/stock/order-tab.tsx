@@ -1,7 +1,13 @@
+"use client";
+
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { matchesSearch } from "@/lib/search-text";
+import { PhoneActionBar } from "@/components/portal/stock/phone-action-bar";
+import { StockSearchToolbar, searchResultsCls } from "@/components/portal/stock/stock-search-toolbar";
 import { QtyStepper } from "@/components/portal/stock/qty-stepper";
 
-// Presentational order tab: catalog rows with steppers (left) and a sticky
+// Order tab: searchable catalog rows with steppers (left) and a sticky
 // order-draft sidebar (right) that groups the cart into per-provider POs.
 
 export interface OrderRow {
@@ -43,7 +49,7 @@ export function OrderTab({
   cartEmpty,
   orderPlaced,
   orderError,
-  onBump,
+  onSetQty,
   onPlace,
   onClear,
 }: {
@@ -55,15 +61,26 @@ export function OrderTab({
   cartEmpty: boolean;
   orderPlaced: boolean;
   orderError?: string | null;
-  onBump: (id: string, delta: number) => void;
+  onSetQty: (id: string, qty: number) => void;
   onPlace: () => void;
   onClear: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const draft = useRef<HTMLElement>(null);
+  const shownCats = orderCats
+    .map((g) => ({ ...g, items: g.items.filter((it) => matchesSearch(query, [it.name, it.provName])) }))
+    .filter((g) => g.items.length > 0);
+
   return (
-    <div className="mt-[18px] grid grid-cols-[1fr_340px] items-start gap-[18px] max-lg:grid-cols-1">
+    <>
+    <StockSearchToolbar onChange={setQuery} placeholder="Search items or providers…" label="Search items to order" />
+    <div className="mt-3 grid grid-cols-[1fr_340px] items-start gap-[18px] max-lg:grid-cols-1">
       {/* Catalog, grouped by category */}
-      <div className="flex flex-col gap-4">
-        {orderCats.map((g) => (
+      <div className={cn("flex flex-col gap-4", searchResultsCls(query))}>
+        {shownCats.length === 0 && (
+          <div className="rounded-2xl border border-line bg-cream-2 px-5 py-10 text-center text-[14px] text-ink-faint">No items match.</div>
+        )}
+        {shownCats.map((g) => (
           <section key={g.cat} className="overflow-hidden rounded-2xl border border-line bg-cream-2">
             <div className="border-b border-line-divider px-5 py-[14px]">
               <h3 className="font-serif text-[18px] font-semibold text-ink">{g.cat}</h3>
@@ -72,24 +89,26 @@ export function OrderTab({
               <div
                 key={it.id}
                 className={cn(
-                  "grid grid-cols-[1.8fr_.9fr_.8fr_.9fr_118px] items-center gap-[14px] border-b border-line-divider px-5 py-3 max-sm:grid-cols-2",
+                  "grid grid-cols-[1.8fr_.9fr_.8fr_.9fr_126px] items-center gap-[14px] border-b border-line-divider px-5 py-3 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-[2px] max-sm:px-4",
                   it.qty > 0 && "bg-cream",
                 )}
               >
-                <div className="min-w-0">
+                <div className="min-w-0 max-sm:col-start-1 max-sm:row-start-1">
                   <div className="text-[14.5px] font-semibold text-ink">{it.name}</div>
                   <div className="text-[12px] text-ink-faint">
                     {it.unit} · {it.provName}
+                    <span className="sm:hidden"> · {it.priceLabel}</span>
                   </div>
                 </div>
-                <div className="text-[13.5px] text-ink-nav">{it.priceLabel}</div>
-                <div className={cn("text-[13px] font-semibold", it.stockColor)}>{it.stockLabel}</div>
+                <div className="text-[13.5px] text-ink-nav max-sm:hidden">{it.priceLabel}</div>
+                <div className={cn("text-[13px] font-semibold max-sm:col-start-1 max-sm:row-start-2", it.stockColor)}>
+                  <span className="sm:hidden">On hand </span>
+                  {it.stockLabel}
+                </div>
                 <div className="text-[12px] text-ink-faint max-sm:hidden">on hand / par</div>
-                <QtyStepper
-                  qty={it.qty}
-                  onInc={() => onBump(it.id, 1)}
-                  onDec={() => onBump(it.id, -1)}
-                />
+                <div className="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1">
+                  <QtyStepper qty={it.qty} label={it.name} onChange={(qty) => onSetQty(it.id, qty)} />
+                </div>
               </div>
             ))}
           </section>
@@ -97,7 +116,7 @@ export function OrderTab({
       </div>
 
       {/* Order draft */}
-      <aside className="sticky top-[88px] overflow-hidden rounded-2xl border border-line bg-cream-2">
+      <aside ref={draft} className="sticky top-[88px] max-lg:static max-sm:scroll-mt-20 overflow-hidden rounded-2xl border border-line bg-cream-2">
         <div className="border-b border-line-divider bg-navy-deep px-[18px] py-4">
           <div className="font-serif text-[19px] font-semibold text-cream">Order draft</div>
           <div className="mt-[2px] text-[12.5px] text-sidebar-idle">
@@ -170,5 +189,18 @@ export function OrderTab({
         </div>
       </aside>
     </div>
+    {!cartEmpty && (
+      <PhoneActionBar>
+        <button
+          type="button"
+          onClick={() => draft.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="flex h-[50px] w-full items-center justify-between rounded-[11px] bg-navy px-4 text-[14.5px] font-semibold text-cream"
+        >
+          <span>Review order ({cartCount})</span>
+          <span>{cartTotalLabel}</span>
+        </button>
+      </PhoneActionBar>
+    )}
+    </>
   );
 }

@@ -78,52 +78,62 @@ export function ItemHistoryModal({
     product.price > 0 && `$${product.price.toFixed(2)}`,
   ].filter(Boolean);
 
+  // Beside the title on larger screens, a full-width row on phones.
+  const manageButtons = (
+    <>
+      <button
+        type="button"
+        onClick={() => onEdit(product)}
+        className="cursor-pointer rounded-[10px] border border-line-soft bg-cream-2 px-4 py-2 text-[14px] font-semibold text-navy max-sm:h-11"
+      >
+        Edit
+      </button>
+      <button
+        type="button"
+        onClick={() => onDelete(product)}
+        className="cursor-pointer rounded-[10px] border border-rust/25 bg-rust-tint px-4 py-2 text-[14px] font-semibold text-rust max-sm:h-11"
+      >
+        Remove
+      </button>
+    </>
+  );
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[205] flex items-center justify-center bg-navy-deep/50 p-6 max-sm:p-3 backdrop-blur-sm"
+      className="fixed inset-0 z-[205] flex items-center justify-center bg-navy-deep/50 p-6 backdrop-blur-sm max-sm:items-end max-sm:p-0"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-[680px] max-w-full flex-col rounded-[18px] border border-line-soft bg-cream"
+        role="dialog"
+        aria-modal="true"
+        aria-label={product.name}
+        className="flex max-h-[92vh] min-h-[min(680px,92vh)] w-[960px] max-w-full flex-col rounded-[18px] border border-line-soft bg-cream max-sm:h-[96dvh] max-sm:max-h-none max-sm:w-full max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="flex items-start justify-between border-b border-line px-[26px] py-4 max-sm:px-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-[30px] py-5 max-sm:px-4 max-sm:py-3">
           <div className="min-w-0">
-            <h3 className="font-serif text-[21px] font-semibold leading-tight text-ink">{product.name}</h3>
-            <p className="mt-[5px] text-[13px] text-ink-muted">{facts.join(" · ")}</p>
+            <h3 className="font-serif text-[26px] font-semibold leading-tight text-ink max-sm:text-[22px]">{product.name}</h3>
+            <p className="mt-[6px] text-[14.5px] leading-snug text-ink-muted">{facts.join(" · ")}</p>
           </div>
-          <div className="ml-4 flex shrink-0 items-center gap-4">
-          <button
-            type="button"
-            onClick={() => onEdit(product)}
-            className="cursor-pointer rounded-[9px] border border-line-soft bg-cream-2 px-3 py-[6px] text-[13px] font-semibold text-navy"
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(product)}
-            className="cursor-pointer rounded-[9px] border border-rust/25 bg-rust-tint px-3 py-[6px] text-[13px] font-semibold text-rust"
-          >
-            Remove
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="cursor-pointer text-[26px] leading-none text-ink-faint"
-          >
-            ×
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="flex gap-3 max-sm:hidden">{manageButtons}</div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex size-10 cursor-pointer items-center justify-center text-[30px] leading-none text-ink-faint max-sm:-mr-2 max-sm:size-11"
+            >
+              ×
+            </button>
           </div>
         </div>
 
-        <div className="overflow-y-auto">
-        <div className="grid grid-cols-2 gap-3 px-[26px] pt-4 max-sm:px-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="grid grid-cols-2 gap-3 px-[30px] pt-5 max-sm:px-4 max-sm:pt-4">
           <button
             type="button"
             onClick={() => onRecord(product, "in")}
-            className="cursor-pointer rounded-[11px] bg-sage py-[11px] text-[14px] font-semibold text-cream"
+            className="cursor-pointer rounded-[11px] bg-sage py-[14px] text-[15.5px] font-semibold text-cream"
           >
             + Stock in
           </button>
@@ -131,25 +141,26 @@ export function ItemHistoryModal({
             type="button"
             onClick={() => onRecord(product, "out")}
             disabled={product.qtyNow <= 0}
-            className="cursor-pointer rounded-[11px] bg-rust py-[11px] text-[14px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40"
+            className="cursor-pointer rounded-[11px] bg-rust py-[14px] text-[15.5px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40"
           >
             − Stock out
           </button>
         </div>
+        <div className="grid grid-cols-2 gap-3 px-4 pt-3 sm:hidden">{manageButtons}</div>
         <ProductDetails product={product} />
-        <div className="flex gap-3 border-b border-line-divider px-[26px] py-3 max-sm:px-4">
-          <div className="flex flex-1 items-center justify-between rounded-xl bg-sage-tint px-4 py-2">
-            <div className="text-[12px] font-semibold text-sage">Total received</div>
-            <div className="font-serif text-[20px] leading-none text-sage">+{product.packSize ? formatStockQty(totalIn, product) : totalIn}</div>
+        <div className="flex gap-3 border-b border-line-divider px-[30px] py-4 max-sm:px-4">
+          <div className="flex flex-1 items-center justify-between gap-x-3 rounded-xl bg-sage-tint px-4 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
+            <div className="text-[13.5px] font-semibold text-sage">Total received</div>
+            <div className="font-serif text-[23px] leading-none max-sm:text-[20px] text-sage">+{product.packSize ? formatStockQty(totalIn, product) : totalIn}</div>
           </div>
-          <div className="flex flex-1 items-center justify-between rounded-xl bg-rust-tint px-4 py-2">
-            <div className="text-[12px] font-semibold text-rust">Total issued</div>
-            <div className="font-serif text-[20px] leading-none text-rust">−{product.packSize ? formatStockQty(totalOut, product) : totalOut}</div>
+          <div className="flex flex-1 items-center justify-between gap-x-3 rounded-xl bg-rust-tint px-4 py-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
+            <div className="text-[13.5px] font-semibold text-rust">Total issued</div>
+            <div className="font-serif text-[23px] leading-none max-sm:text-[20px] text-rust">−{product.packSize ? formatStockQty(totalOut, product) : totalOut}</div>
           </div>
         </div>
 
         <div>
-          <div className="grid grid-cols-[104px_76px_1fr_104px] max-sm:grid-cols-[70px_64px_1fr_72px] max-sm:px-4 gap-3 border-b border-line-divider px-[26px] py-3 text-[11.5px] font-bold uppercase tracking-[.4px] text-ink-faint">
+          <div className="grid max-sm:hidden grid-cols-[140px_110px_1fr_170px] gap-3 border-b border-line-divider px-[30px] py-3 text-[11.5px] font-bold uppercase tracking-[.4px] text-ink-faint">
             <div>Date</div>
             <div>Move</div>
             <div>Details</div>
@@ -159,27 +170,27 @@ export function ItemHistoryModal({
           {moves.map((m) => (
             <div
               key={m.id}
-              className="grid grid-cols-[104px_76px_1fr_104px] max-sm:grid-cols-[70px_64px_1fr_72px] max-sm:px-4 items-center gap-3 border-b border-line-divider px-[26px] py-[9px]"
+              className="grid grid-cols-[140px_110px_1fr_170px] items-center gap-3 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 border-b border-line-divider px-[30px] py-3"
             >
-              <div className="text-[12.5px] text-ink-muted">
+              <div className="text-[13.5px] text-ink-muted">
                 {formatDate(m.date)}
-                <div className="mt-[2px] text-[11px] text-ink-faint">{m.by}</div>
+                <div className="mt-[2px] text-[12.5px] text-ink-faint">{m.by}</div>
               </div>
-              <div>
+              <div className="max-sm:justify-self-end">
                 <span
                   className={cn(
-                    "whitespace-nowrap rounded-full px-[9px] py-1 text-[11.5px] font-bold",
+                    "whitespace-nowrap rounded-full px-[9px] py-1 text-[13px] font-bold",
                     m.dir === "in" ? "bg-sage-tint text-sage" : "bg-rust-tint text-rust",
                   )}
                 >
                   {m.dir === "in" ? "+" : "−"}{m.qty}{product.packSize ? ` ${m.unit}` : ""}
                 </span>
               </div>
-              <div className="min-w-0 text-[12.5px] text-ink-soft">
+              <div className="min-w-0 text-[14px] text-ink-soft">
                 {detailsFor(m)}
-                {m.note && <div className="mt-[2px] text-[11.5px] text-ink-faint">{m.note}</div>}
+                {m.note && <div className="mt-[2px] text-[13px] text-ink-faint">{m.note}</div>}
               </div>
-              <div className="text-right text-[13.5px] font-semibold text-ink">
+              <div className="text-right text-[14.5px] font-semibold text-ink max-sm:text-[13.5px]">
                 {m.afterLabel}
               </div>
             </div>
