@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { deleteProduct, deleteProvider, placeOrder } from "@/lib/actions/stock";
+import { formatStockQty, onHandInPacks } from "@/lib/stock-pack";
 import { stockLevel } from "@/lib/design-meta";
 import { InventoryTab } from "@/components/portal/stock/inventory-tab";
 import { MovementsTab } from "@/components/portal/stock/movements-tab";
@@ -69,7 +70,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
     const counts = Object.fromEntries(STOCK_STORES.map((s) => [s.id, { items: 0, low: 0 }])) as Record<StockStore, { items: number; low: number }>;
     for (const p of allProducts) {
       counts[p.store].items++;
-      if (p.qtyNow < p.par) counts[p.store].low++;
+      if (onHandInPacks(p) < p.par) counts[p.store].low++;
     }
     return counts;
   }, [allProducts]);
@@ -89,7 +90,9 @@ export function StockView({ providers, products: allProducts, movements: allMove
   const [unitsOpen, setUnitsOpen] = useState(false);
   const unitUsage = useMemo(() => {
     const usage: Record<string, number> = {};
-    for (const p of allProducts) usage[p.unit] = (usage[p.unit] ?? 0) + 1;
+    for (const p of allProducts) {
+      for (const u of [p.unit, p.smallUnit]) if (u) usage[u] = (usage[u] ?? 0) + 1;
+    }
     return usage;
   }, [allProducts]);
   const [record, setRecord] = useState<(RecordMovementStart & { seq: number }) | null>(null);
@@ -133,11 +136,11 @@ export function StockView({ providers, products: allProducts, movements: allMove
         .map((p): OrderRow => ({
           id: p.id,
           name: p.name,
-          unit: p.unit,
+          unit: p.packSize ? `${p.unit} of ${p.packSize} ${p.smallUnit}` : p.unit,
           provName: providerName(p.prov),
           priceLabel: `$${p.price.toFixed(2)}`,
-          stockLabel: `${p.qtyNow} / ${p.par}`,
-          stockColor: stockLevel(p.qtyNow, p.par).swatch.text,
+          stockLabel: p.packSize ? `${formatStockQty(p.qtyNow, p)} / ${p.par}` : `${p.qtyNow} / ${p.par}`,
+          stockColor: stockLevel(onHandInPacks(p), p.par).swatch.text,
           qty: cart[p.id] ?? 0,
         })),
     }));
@@ -208,7 +211,8 @@ export function StockView({ providers, products: allProducts, movements: allMove
   function autoFillReorder() {
     const next: Record<string, number> = {};
     for (const p of products) {
-      if (p.qtyNow < p.par) next[p.id] = p.par - p.qtyNow;
+      const short = p.par - onHandInPacks(p);
+      if (short > 0) next[p.id] = Math.ceil(short);
     }
     setCart(next);
     setOrderPlaced(false);

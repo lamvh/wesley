@@ -13,7 +13,7 @@ import type { MovementDest, MovementDir, Provider, StockMovement } from "@/types
 // movements tab - StockView owns the shared delete-confirm modal.
 
 // Desktop: one line per movement. Phone: item + change on top, the rest below.
-const GRID = "sm:grid sm:grid-cols-[64px_minmax(0,1.3fr)_96px_minmax(0,1.5fr)_96px_32px] sm:items-center sm:gap-3";
+const GRID = "sm:grid sm:grid-cols-[64px_minmax(0,1.3fr)_96px_minmax(0,1.5fr)_112px_32px] sm:items-center sm:gap-3";
 const PAGE = 50;
 
 
@@ -135,7 +135,7 @@ export function MovementLog({
             >
               <div className="whitespace-nowrap text-[12.5px] text-ink-muted max-sm:order-4">
                 {formatDate(m.date)}
-                <span className="sm:hidden"> · {m.afterQty} {m.unit} left</span>
+                <span className="sm:hidden"> · {m.afterLabel} left</span>
               </div>
               <div className="min-w-0 text-[13.5px] font-semibold leading-snug text-ink max-sm:order-1">{m.item}</div>
               <div className="max-sm:order-2">
@@ -153,7 +153,7 @@ export function MovementLog({
                 {extra && <div className="text-[12px] text-ink-faint sm:truncate" title={extra}>{extra}</div>}
               </div>
               <div className="text-right text-[13.5px] font-semibold text-ink max-sm:hidden">
-                {m.afterQty} {m.unit}
+                {m.afterLabel}
               </div>
               <button
                 type="button"

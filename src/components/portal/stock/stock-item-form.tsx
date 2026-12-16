@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/components/portal/stock/product-image";
+import { UnitAndCountFields } from "@/components/portal/stock/unit-and-count-fields";
 import { UnitsModal } from "@/components/portal/stock/units-modal";
 import { saveProduct } from "@/lib/actions/stock";
 import type { Product, Provider } from "@/types/domain";
@@ -81,6 +82,7 @@ export function StockItemForm({
   // Controlled so the photo previews as soon as a link is pasted.
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
   const [unit, setUnit] = useState(product?.unit ?? "");
+  const [smallUnit, setSmallUnit] = useState(product?.smallUnit ?? "");
   const [unitsOpen, setUnitsOpen] = useState(false);
   const wasPending = useRef(false);
   const editing = Boolean(product);
@@ -152,26 +154,15 @@ export function StockItemForm({
             </label>
           </div>
 
-          <div className="flex flex-col gap-[6px]">
-            <div className="flex items-center justify-between">
-              <label htmlFor="stock-item-unit" className={labelCls}>Unit</label>
-              <button type="button" onClick={() => setUnitsOpen(true)} className="cursor-pointer text-[12.5px] font-semibold text-navy underline underline-offset-2">
-                Manage units
-              </button>
-            </div>
-            <select id="stock-item-unit" name="unit" value={unit} onChange={(e) => setUnit(e.target.value)} className={fieldCls}>
-              <option value="">No unit</option>
-              {/* Keep the item's own unit selectable even if it left the list. */}
-              {(unit && !units.includes(unit) ? [unit, ...units] : units).map((u) => (
-                <option key={u} value={u}>{u}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="On hand" name="qty" type="number" min="0" defaultValue={product?.qtyNow ?? 0} />
-            <Field label="Par level" name="par" type="number" min="0" defaultValue={product?.par ?? 0} />
-          </div>
+          <UnitAndCountFields
+            product={product}
+            units={units}
+            unit={unit}
+            onUnit={setUnit}
+            smallUnit={smallUnit}
+            onSmallUnit={setSmallUnit}
+            onManageUnits={() => setUnitsOpen(true)}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-[6px]">
@@ -184,7 +175,7 @@ export function StockItemForm({
               </select>
             </label>
             <Field
-              label="Unit price ($)"
+              label={unit ? `Price per ${unit} ($)` : "Unit price ($)"}
               name="price"
               type="number"
               min="0"
@@ -249,7 +240,10 @@ export function StockItemForm({
       <UnitsModal
         units={units}
         usage={unitUsage}
-        onRenamed={(from, to) => setUnit((current) => (current === from ? to : current))}
+        onRenamed={(from, to) => {
+          setUnit((current) => (current === from ? to : current));
+          setSmallUnit((current) => (current === from ? to : current));
+        }}
         onClose={() => setUnitsOpen(false)}
       />
     )}

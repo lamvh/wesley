@@ -2,7 +2,7 @@
 // is what tells it apart from a real delivery or issue.
 const ADJUSTMENT_PREFIX = "Count corrected:";
 
-export function adjustmentNote(before: number, after: number): string {
+export function adjustmentNote(before: string, after: string): string {
   return `${ADJUSTMENT_PREFIX} ${before} → ${after}`;
 }
 

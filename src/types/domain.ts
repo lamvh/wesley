@@ -481,7 +481,12 @@ export interface Product {
   price: number;
   prov: string;
   par: number;
+  /** On hand, in the smallest unit: small units when the item has a pack size. */
   qtyNow: number;
+  /** How many `smallUnit` one `unit` holds (1 bag = 16 pcs). Set together or not
+   *  at all. Par, price and orders are always per `unit`. See lib/stock-pack.ts. */
+  packSize?: number;
+  smallUnit?: string;
   /** Short remark shown on the inventory row. */
   note?: string;
   /** Longer description, shown when the item is opened. */
@@ -505,10 +510,11 @@ export interface StockMovement {
   id: string;
   productId: string;
   item: string;          // product name (denormalised for display)
-  unit: string;
+  unit: string;          // unit it was entered in
   dir: MovementDir;
-  qty: number;
-  afterQty: number;      // on-hand balance after this move
+  qty: number;           // as entered, in `unit` (dests[].qty too)
+  baseQty: number;       // same amount in the item's smallest unit
+  afterLabel: string;    // on-hand balance after this move, e.g. "4 bag + 13 pcs"
   providerId?: string;   // in only
   unitPrice?: number;    // in only
   dests?: MovementDest[]; // out only

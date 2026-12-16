@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/db/server";
 import type { Provider, Product, StockMovement, Order, MovementDir } from "@/types/domain";
 import { toStockStore } from "@/lib/stock-stores";
+import { formatStockQty } from "@/lib/stock-pack";
 
 const BUILDING = "wesley";
 
@@ -20,7 +21,7 @@ export async function getProviders(): Promise<Provider[]> {
 export async function getProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("products")
-    .select("id,name,store,category,unit,price,provider_id,par,note,description,link_url,stock_levels(qty_now)")
+    .select("id,name,store,category,unit,pack_size,small_unit,price,provider_id,par,note,description,link_url,stock_levels(qty_now)")
     .eq("building_id", BUILDING).order("name");
   if (error) throw new Error(`Failed to load products: ${error.message}`);
   return (data ?? []).map((r) => {
@@ -28,18 +29,27 @@ export async function getProducts(): Promise<Product[]> {
     return { id: r.id, name: r.name, store: toStockStore(r.store), cat: r.category, unit: r.unit ?? "",
       price: Number(r.price), prov: r.provider_id ?? "", par: r.par,
       qtyNow: lvl?.qty_now ?? 0,
+      packSize: r.pack_size ?? undefined, smallUnit: r.small_unit ?? undefined,
       note: r.note ?? undefined, description: r.description ?? undefined, imageUrl: r.link_url ?? undefined };
   });
 }
 
 function toMovement(r: Record<string, unknown>): StockMovement {
+  // Stored in the item's smallest unit; shown the way it was entered.
+  const factor = (r.unit_factor as number) ?? 1;
+  const unit = (r.unit as string) ?? "";
+  const packSize = (r.pack_size as number) ?? undefined;
+  const pack = packSize
+    ? { unit: (r.item_unit as string) ?? "", packSize, smallUnit: (r.small_unit as string) ?? undefined }
+    : { unit };
   return {
     id: r.id as string, productId: r.product_id as string,
-    item: (r.item_name as string) ?? "", unit: (r.unit as string) ?? "",
-    dir: r.direction as MovementDir, qty: r.qty as number, afterQty: r.after_qty as number,
+    item: (r.item_name as string) ?? "", unit,
+    dir: r.direction as MovementDir, qty: (r.qty as number) / factor,
+    baseQty: r.qty as number, afterLabel: formatStockQty(r.after_qty as number, pack),
     providerId: (r.provider_id as string) ?? undefined,
     unitPrice: r.unit_price != null ? Number(r.unit_price) : undefined,
-    dests: (r.dests as StockMovement["dests"]) ?? undefined,
+    dests: (r.dests as StockMovement["dests"])?.map((d) => ({ ...d, qty: d.qty / factor })),
     receiver: (r.receiver as string) ?? undefined, note: (r.note as string) ?? undefined,
     by: (r.actor_name as string) ?? "", date: r.move_date as string,
   };
@@ -47,10 +57,11 @@ function toMovement(r: Record<string, unknown>): StockMovement {
 
 // item name + actor name are resolved via a view-ish select join.
 const MOVE_COLS =
-  "id,product_id,direction,qty,after_qty,unit,provider_id,unit_price,dests,receiver,note,move_date,products(name),app_users(name)";
+  "id,product_id,direction,qty,after_qty,unit,unit_factor,provider_id,unit_price,dests,receiver,note,move_date,products(name,unit,pack_size,small_unit),app_users(name)";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Supabase join row shape isn't generated; cast at this row-mapping boundary.
 function normalize(r: any) {
-  return { ...r, item_name: r.products?.name, actor_name: r.app_users?.name };
+  return { ...r, item_name: r.products?.name, item_unit: r.products?.unit,
+    pack_size: r.products?.pack_size, small_unit: r.products?.small_unit, actor_name: r.app_users?.name };
 }
 
 export async function getMovements(limit = 1000): Promise<StockMovement[]> {

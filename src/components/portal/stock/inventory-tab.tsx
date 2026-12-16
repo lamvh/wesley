@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/shared/icons";
 import { StockGroup } from "@/components/portal/stock/stock-group";
+import { onHandInPacks } from "@/lib/stock-pack";
 import type { MovementDir, Product, Provider } from "@/types/domain";
 
 // Editable inventory tab: one toolbar (search, category, status filters that
@@ -15,8 +16,8 @@ type StatusFilter = "all" | "low" | "reorder" | "out";
 
 const STATUS_FILTERS: { key: StatusFilter; label: string; hint: string; tone: string; test: (p: Product) => boolean }[] = [
   { key: "all", label: "All", hint: "Every item", tone: "text-ink-soft", test: () => true },
-  { key: "low", label: "Low", hint: "Below par level", tone: "text-amber", test: (p) => p.qtyNow < p.par },
-  { key: "reorder", label: "Reorder", hint: "Under half of par", tone: "text-terracotta", test: (p) => p.qtyNow < p.par * 0.5 },
+  { key: "low", label: "Low", hint: "Below par level", tone: "text-amber", test: (p) => onHandInPacks(p) < p.par },
+  { key: "reorder", label: "Reorder", hint: "Under half of par", tone: "text-terracotta", test: (p) => onHandInPacks(p) < p.par * 0.5 },
   { key: "out", label: "Out", hint: "Nothing on hand", tone: "text-rust", test: (p) => p.qtyNow <= 0 },
 ];
 

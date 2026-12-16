@@ -1,3 +1,4 @@
+import { onHandInPacks } from "@/lib/stock-pack";
 import { createClient } from "@/lib/db/server";
 import type { Kpi } from "@/types/domain";
 
@@ -21,7 +22,7 @@ export async function getDashboardKpis(): Promise<Kpi[]> {
     supabase.from("rooms").select("building_id, status"),
     supabase.from("residents").select("building_id"),
     supabase.from("buildings").select("id, name"),
-    supabase.from("products").select("id, par").eq("building_id", STOCK_HOME),
+    supabase.from("products").select("id, par, pack_size").eq("building_id", STOCK_HOME),
     supabase.from("stock_levels").select("product_id, qty_now").eq("building_id", STOCK_HOME),
   ]);
 
@@ -69,7 +70,7 @@ export async function getDashboardKpis(): Promise<Kpi[]> {
     // par 0 means "no reorder level set yet" - counting those as low would
     // flag every unconfigured item.
     const tracked = products.filter((p) => (p.par ?? 0) > 0);
-    const below = tracked.filter((p) => (qtyOf.get(p.id) ?? 0) < (p.par ?? 0)).length;
+    const below = tracked.filter((p) => onHandInPacks({ qtyNow: qtyOf.get(p.id) ?? 0, packSize: p.pack_size ?? undefined }) < (p.par ?? 0)).length;
     kpis.push({
       label: "Low stock",
       value: String(below),

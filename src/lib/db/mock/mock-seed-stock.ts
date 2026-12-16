@@ -5,6 +5,7 @@
 // ledger of stock in/out that lands exactly on today's on-hand, and 2 placed
 // orders. Issues go to real seeded rooms/residents (run after the rooms seed).
 import { newId, type Row } from "./mock-store";
+import { parsePackWording } from "@/lib/stock-pack";
 
 const B = "wesley";
 
@@ -42,6 +43,15 @@ const PRODUCTS: [string, string, string, string, number, string, number, number]
   ["p22", "Linen bags", "Housekeeping", "pack of 10", 9.5, "cleanco", 10, 4],
 ];
 
+// "box of 100" becomes 1 box = 100 pcs, so the demo receives by the box and
+// issues by the piece. p20 keeps the old wording to show the form's suggestion.
+const packOf = (id: string, unit: string) => (id === "p20" ? null : parsePackWording(unit, []));
+/** On hand in the smallest unit; packed items have one opened pack. */
+const baseOnHand = (id: string, unit: string, qty: number) => {
+  const pack = packOf(id, unit);
+  return pack ? qty * pack.packSize + Math.floor(pack.packSize / 3) : qty;
+};
+
 const MEDICAL_CATEGORIES = new Set(["Clinical & PPE", "Continence"]);
 
 const RECEIVERS = ["Aroha Ngata", "Tomasi Fifita", "Hong Le", "Mere Solomon", "Candy Tian"];
@@ -58,11 +68,12 @@ export function seedStock(tables: Map<string, Row[]>, now: string, actorId: stri
   })));
   tables.set("products", PRODUCTS.map(([id, name, category, unit, price, provider_id, par]) => ({
     id, building_id: B, name, store: MEDICAL_CATEGORIES.has(category) ? "medical" : "general",
-    category, unit, price, provider_id, par,
+    category, unit: packOf(id, unit)?.unit ?? unit, price, provider_id, par,
+    pack_size: packOf(id, unit)?.packSize ?? null, small_unit: packOf(id, unit)?.smallUnit ?? null,
   })));
-  tables.set("stock_units", [...new Set(PRODUCTS.map(([, , , unit]) => unit))].map((name) => ({ name, created_at: now })));
-  tables.set("stock_levels", PRODUCTS.map(([product_id, , , , , , , qty_now]) => ({
-    product_id, building_id: B, qty_now, updated_at: now,
+  tables.set("stock_units", [...new Set(["pcs", ...PRODUCTS.map(([id, , , unit]) => packOf(id, unit)?.unit ?? unit)])].map((name) => ({ name, created_at: now })));
+  tables.set("stock_levels", PRODUCTS.map(([product_id, , , unit, , , , qty]) => ({
+    product_id, building_id: B, qty_now: baseOnHand(product_id, unit, qty), updated_at: now,
   })));
 
   // Issue destinations: Wesley rooms with their seeded occupant.
@@ -73,12 +84,15 @@ export function seedStock(tables: Map<string, Row[]>, now: string, actorId: stri
   // Per product: one delivery ~12 days ago, then a few issues. The opening
   // balance is solved backwards so the ledger ends exactly on today's on-hand.
   const movements: Row[] = [];
-  PRODUCTS.forEach(([id, , , unit, price, provider_id, par, qtyNow], i) => {
+  PRODUCTS.forEach(([id, , , unit, price, provider_id, par, qty], i) => {
+    const pack = packOf(id, unit);
+    const size = pack?.packSize ?? 1;
+    const qtyNow = baseOnHand(id, unit, qty);
     const issues = [11, 8, 5, 3, 1].filter((_, k) => (i + k) % 2 === 0 || k === 4)
       .map((daysAgo, k) => ({ daysAgo, qty: 1 + ((i + k) % 3) }));
     const issuedTotal = issues.reduce((a, x) => a + x.qty, 0);
     // Capped so the opening balance never goes below zero.
-    const delivered = Math.min(Math.max(Math.round(par * 0.6), 4), qtyNow + issuedTotal);
+    const delivered = Math.min(Math.max(Math.round(par * 0.6), 4), Math.floor((qtyNow + issuedTotal) / size)) * size;
     let onHand = qtyNow + issuedTotal - delivered;
     const events = [{ daysAgo: 12, dir: "in" as const, qty: delivered }, ...issues.map((x) => ({ ...x, dir: "out" as const }))];
     events.forEach((e, k) => {
@@ -86,7 +100,8 @@ export function seedStock(tables: Map<string, Row[]>, now: string, actorId: stri
       const date = aucklandDate(e.daysAgo);
       const dest = dests.length ? dests[(i * 3 + k) % dests.length] : null;
       movements.push({
-        id: newId(), building_id: B, product_id: id, direction: e.dir, qty: e.qty, after_qty: onHand, unit,
+        id: newId(), building_id: B, product_id: id, direction: e.dir, qty: e.qty, after_qty: onHand,
+        unit: pack ? (e.dir === "in" ? pack.unit : pack.smallUnit) : unit, unit_factor: e.dir === "in" ? size : 1,
         provider_id: e.dir === "in" ? provider_id : null, unit_price: e.dir === "in" ? price : null,
         dests: e.dir === "out" && dest ? [{ ...dest, qty: e.qty }] : null,
         receiver: e.dir === "out" ? RECEIVERS[(i + k) % RECEIVERS.length] : null,

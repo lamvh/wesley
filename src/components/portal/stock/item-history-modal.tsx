@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { getItemHistory } from "@/lib/actions/stock";
 import { isAdjustment } from "@/lib/stock-adjustment";
+import { formatStockQty } from "@/lib/stock-pack";
 import { ProductDetails } from "@/components/portal/stock/product-details";
 import type { MovementDir, Product, StockMovement } from "@/types/domain";
 
@@ -17,7 +18,7 @@ function formatDate(iso: string): string {
 function detailsFor(m: StockMovement): string {
   if (isAdjustment(m)) return "Adjusted";
   if (m.dir === "in") {
-    return m.unitPrice ? `Received · $${m.unitPrice.toFixed(2)}/unit` : "Received";
+    return m.unitPrice ? `Received · $${m.unitPrice.toFixed(2)}/${m.unit || "unit"}` : "Received";
   }
   if (m.dests && m.dests.length > 0) {
     return m.dests
@@ -64,13 +65,14 @@ export function ItemHistoryModal({
 
   if (!open || !product) return null;
 
-  const totalIn = moves.filter((m) => m.dir === "in").reduce((a, m) => a + m.qty, 0);
-  const totalOut = moves.filter((m) => m.dir === "out").reduce((a, m) => a + m.qty, 0);
+  const totalIn = moves.filter((m) => m.dir === "in").reduce((a, m) => a + m.baseQty, 0);
+  const totalOut = moves.filter((m) => m.dir === "out").reduce((a, m) => a + m.baseQty, 0);
 
   // Only facts that are actually recorded; an unset par/price is not "0".
   const facts = [
     product.cat,
-    `On hand ${product.qtyNow} ${product.unit}`,
+    `On hand ${formatStockQty(product.qtyNow, product)}`,
+    product.packSize && `1 ${product.unit} = ${product.packSize} ${product.smallUnit}`,
     product.par > 0 && `Par ${product.par}`,
     product.prov && providerName,
     product.price > 0 && `$${product.price.toFixed(2)}`,
@@ -138,16 +140,16 @@ export function ItemHistoryModal({
         <div className="flex gap-3 border-b border-line-divider px-[26px] py-3 max-sm:px-4">
           <div className="flex flex-1 items-center justify-between rounded-xl bg-sage-tint px-4 py-2">
             <div className="text-[12px] font-semibold text-sage">Total received</div>
-            <div className="font-serif text-[20px] leading-none text-sage">+{totalIn}</div>
+            <div className="font-serif text-[20px] leading-none text-sage">+{product.packSize ? formatStockQty(totalIn, product) : totalIn}</div>
           </div>
           <div className="flex flex-1 items-center justify-between rounded-xl bg-rust-tint px-4 py-2">
             <div className="text-[12px] font-semibold text-rust">Total issued</div>
-            <div className="font-serif text-[20px] leading-none text-rust">−{totalOut}</div>
+            <div className="font-serif text-[20px] leading-none text-rust">−{product.packSize ? formatStockQty(totalOut, product) : totalOut}</div>
           </div>
         </div>
 
         <div>
-          <div className="grid grid-cols-[104px_56px_1fr_84px] max-sm:grid-cols-[76px_44px_1fr_60px] max-sm:px-4 gap-3 border-b border-line-divider px-[26px] py-3 text-[11.5px] font-bold uppercase tracking-[.4px] text-ink-faint">
+          <div className="grid grid-cols-[104px_76px_1fr_104px] max-sm:grid-cols-[70px_64px_1fr_72px] max-sm:px-4 gap-3 border-b border-line-divider px-[26px] py-3 text-[11.5px] font-bold uppercase tracking-[.4px] text-ink-faint">
             <div>Date</div>
             <div>Move</div>
             <div>Details</div>
@@ -157,7 +159,7 @@ export function ItemHistoryModal({
           {moves.map((m) => (
             <div
               key={m.id}
-              className="grid grid-cols-[104px_56px_1fr_84px] max-sm:grid-cols-[76px_44px_1fr_60px] max-sm:px-4 items-center gap-3 border-b border-line-divider px-[26px] py-[9px]"
+              className="grid grid-cols-[104px_76px_1fr_104px] max-sm:grid-cols-[70px_64px_1fr_72px] max-sm:px-4 items-center gap-3 border-b border-line-divider px-[26px] py-[9px]"
             >
               <div className="text-[12.5px] text-ink-muted">
                 {formatDate(m.date)}
@@ -170,7 +172,7 @@ export function ItemHistoryModal({
                     m.dir === "in" ? "bg-sage-tint text-sage" : "bg-rust-tint text-rust",
                   )}
                 >
-                  {m.dir === "in" ? "+" : "−"}{m.qty}
+                  {m.dir === "in" ? "+" : "−"}{m.qty}{product.packSize ? ` ${m.unit}` : ""}
                 </span>
               </div>
               <div className="min-w-0 text-[12.5px] text-ink-soft">
@@ -178,7 +180,7 @@ export function ItemHistoryModal({
                 {m.note && <div className="mt-[2px] text-[11.5px] text-ink-faint">{m.note}</div>}
               </div>
               <div className="text-right text-[13.5px] font-semibold text-ink">
-                {m.afterQty} {m.unit}
+                {m.afterLabel}
               </div>
             </div>
           ))}

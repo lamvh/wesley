@@ -45,12 +45,20 @@ export async function renameUnit(from: string, rawName: string): Promise<UnitRes
   if (!name) return { error: "Enter a unit name (up to 30 characters)." };
   const supabase = await createClient();
   const target = (await listUnits(supabase)).find((u) => u !== from && same(u, name));
-  if (!target) {
+  if (target) {
+    // "1 bag = 10 pack" can't survive merging pack into bag.
+    const { data: packed, error } = await supabase.from("products").select("name,unit,small_unit").in("unit", [from, target]);
+    if (error) return { error: error.message };
+    const clash = (packed ?? []).find((p) => p.small_unit !== p.unit && (p.small_unit === from || p.small_unit === target));
+    if (clash) return { error: `"${clash.name}" uses both "${from}" and "${target}", so they can't be merged.` };
+  } else {
     const { error } = await supabase.from("stock_units").update({ name }).eq("name", from);
     if (error) return { error: error.message };
   }
   const { error: moveError } = await supabase.from("products").update({ unit: target ?? name }).eq("unit", from);
   if (moveError) return { error: moveError.message };
+  const { error: smallError } = await supabase.from("products").update({ small_unit: target ?? name }).eq("small_unit", from);
+  if (smallError) return { error: smallError.message };
   if (target) {
     const { error } = await supabase.from("stock_units").delete().eq("name", from);
     if (error) return { error: error.message };
@@ -63,7 +71,10 @@ export async function deleteUnit(name: string): Promise<UnitResult> {
   const supabase = await createClient();
   const { data: used, error: usedError } = await supabase.from("products").select("id").eq("unit", name);
   if (usedError) return { error: usedError.message };
-  if (used?.length) return { error: `"${name}" is used by ${used.length} item(s). Rename it to another unit instead.` };
+  const { data: usedSmall, error: smallError } = await supabase.from("products").select("id").eq("small_unit", name);
+  if (smallError) return { error: smallError.message };
+  const count = (used?.length ?? 0) + (usedSmall?.length ?? 0);
+  if (count) return { error: `"${name}" is used by ${count} item(s). Rename it to another unit instead.` };
   const { error } = await supabase.from("stock_units").delete().eq("name", name);
   if (error) return { error: error.message };
   revalidatePath("/portal/stock");

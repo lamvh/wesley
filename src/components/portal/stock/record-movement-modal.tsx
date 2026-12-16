@@ -6,6 +6,8 @@ import { recordMovement } from "@/lib/actions/stock";
 import { DestRows, type DestRow } from "@/components/portal/stock/dest-rows";
 import { ProductImage } from "@/components/portal/stock/product-image";
 import { SearchSelect } from "@/components/portal/stock/search-select";
+import { UnitToggle } from "@/components/portal/stock/unit-toggle";
+import { formatStockQty, unitFactor } from "@/lib/stock-pack";
 import type { RoomDestOption } from "@/lib/stock-dest-options";
 import type { MovementDir, Product, Provider } from "@/types/domain";
 
@@ -79,16 +81,21 @@ export function RecordMovementModal({
       products.map((p) => ({
         value: p.id,
         label: p.name,
-        hint: `${p.qtyNow} ${p.unit}`,
+        hint: formatStockQty(p.qtyNow, p),
         keywords: `${p.id} ${p.cat} ${p.description ?? ""}`,
       })),
     [products],
   );
 
   const product = products.find((p) => p.id === productId);
-  const unit = product?.unit ?? "";
+  // Deliveries come in packs, issues are mostly loose pieces; either can be
+  // switched, and the choice resets with the item or direction.
+  const smallUnit = product?.packSize ? product.smallUnit : undefined;
+  const [pickedUnit, setPickedUnit] = useState<string | null>(null);
+  const unit = smallUnit ? (pickedUnit ?? (dir === "in" ? product!.unit : smallUnit)) : (product?.unit ?? "");
+  const factor = product ? (unitFactor(unit, product) ?? 1) : 1;
   const qty = dir === "in" ? Number(fields.qty) || 0 : dests.reduce((a, d) => a + (Number(d.qty) || 0), 0);
-  const after = product ? product.qtyNow + (dir === "in" ? qty : -qty) : 0;
+  const after = product ? product.qtyNow + (dir === "in" ? qty : -qty) * factor : 0;
   const tooMuch = Boolean(product) && after < 0;
 
   // What to do once the save lands, captured at submit time: by the time the
@@ -151,7 +158,10 @@ export function RecordMovementModal({
                   key={d}
                   type="button"
                   aria-pressed={dir === d}
-                  onClick={() => setDir(d)}
+                  onClick={() => {
+                    setDir(d);
+                    setPickedUnit(null);
+                  }}
                   className={cn(
                     "cursor-pointer rounded-[10px] border py-[10px] text-[14px] font-semibold transition",
                     dir !== d
@@ -181,7 +191,10 @@ export function RecordMovementModal({
             <SearchSelect
               options={itemOptions}
               value={productId}
-              onChange={(id) => setProductId(id)}
+              onChange={(id) => {
+                setProductId(id);
+                setPickedUnit(null);
+              }}
               name="productId"
               ariaLabel="Item"
               placeholder={products.length === 0 ? "No items in catalog" : "Search items…"}
@@ -193,17 +206,28 @@ export function RecordMovementModal({
               {product.imageUrl && <ProductImage src={product.imageUrl} alt={product.name} iconSize={22} className="size-16" />}
               <p className={cn("text-[13px] font-semibold", tooMuch ? "text-high" : "text-ink-muted")}>
                 {tooMuch
-                  ? `Only ${product.qtyNow} ${unit} in stock`
-                  : `On hand ${product.qtyNow}${qty > 0 ? ` → ${after}` : ""} ${unit}`}
+                  ? `Only ${formatStockQty(product.qtyNow, product)} in stock`
+                  : product.packSize
+                    ? `On hand ${formatStockQty(product.qtyNow, product)}${qty > 0 ? ` → ${formatStockQty(after, product)}` : ""}`
+                    : `On hand ${product.qtyNow}${qty > 0 ? ` → ${after}` : ""} ${unit}`}
               </p>
               </div>
             )}
           </div>
 
+          {product && smallUnit && (
+            <UnitToggle
+              units={[product.unit, smallUnit]}
+              value={unit}
+              hint={`1 ${product.unit} = ${product.packSize} ${smallUnit}`}
+              onChange={setPickedUnit}
+            />
+          )}
+
           {dir === "in" ? (
             <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
               <label className="max-sm:col-span-2">
-                <span className={labelCls}>Quantity</span>
+                <span className={labelCls}>Quantity{smallUnit ? ` (${unit})` : ""}</span>
                 <input {...bind("qty")} type="number" inputMode="numeric" min="1" step="1" placeholder="0" required autoFocus={Boolean(start.productId)} className={fieldCls} />
               </label>
               <label>
@@ -216,7 +240,7 @@ export function RecordMovementModal({
                 </select>
               </label>
               <label>
-                <span className={labelCls}>Unit price ($)</span>
+                <span className={labelCls}>{smallUnit ? `Price per ${unit} ($)` : "Unit price ($)"}</span>
                 <input {...bind("price")} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" className={fieldCls} />
               </label>
             </div>

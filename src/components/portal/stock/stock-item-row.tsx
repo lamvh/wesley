@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { stockLevel } from "@/lib/design-meta";
 import { ProductImage } from "@/components/portal/stock/product-image";
 import { Icon } from "@/components/shared/icons";
+import { formatStockQty, onHandInPacks } from "@/lib/stock-pack";
 import type { MovementDir, Product } from "@/types/domain";
 
 const moveBtn =
@@ -27,9 +28,10 @@ export function StockItemRow({
   onRecord: (dir: MovementDir) => void;
   onEdit: () => void;
 }) {
-  const { status, pct, swatch } = stockLevel(product.qtyNow, product.par);
+  const { status, pct, swatch } = stockLevel(onHandInPacks(product), product.par);
   const facts = [
-    product.par > 0 && `Par ${product.par}`,
+    product.packSize && `1 ${product.unit} = ${product.packSize} ${product.smallUnit}`,
+    product.par > 0 && `Par ${product.par}${product.packSize ? ` ${product.unit}` : ""}`,
     product.prov && providerName,
     product.price > 0 && `$${product.price.toFixed(2)}`,
   ].filter(Boolean);
@@ -65,8 +67,14 @@ export function StockItemRow({
           {status}
         </span>
       )}
-      <div className="min-w-[72px] shrink-0 text-right text-[14px] font-semibold text-ink-soft max-sm:min-w-0">
-        {product.qtyNow} <span className="text-[12.5px] font-medium text-ink-muted">{product.unit}</span>
+      <div className="min-w-[72px] shrink-0 text-right text-[14px] font-semibold text-ink-soft max-sm:min-w-0 max-sm:max-w-[84px]">
+        {product.packSize ? (
+          <span className="text-[13px]">{formatStockQty(product.qtyNow, product)}</span>
+        ) : (
+          <>
+            {product.qtyNow} <span className="text-[12.5px] font-medium text-ink-muted">{product.unit}</span>
+          </>
+        )}
         {product.par > 0 && (
           <div className="mt-[3px] h-1 overflow-hidden rounded-full bg-line-soft">
             <div className={cn("h-full rounded-full", swatch.dot)} style={{ width: `${pct}%` }} />
