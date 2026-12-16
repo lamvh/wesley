@@ -132,6 +132,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 🔎 **Stock mobile: kết quả tìm kiếm không còn bị bàn phím che.** Khi đang gõ, bộ lọc, nút nhập/xuất và thanh điều hướng tự ẩn; đóng bàn phím thì hiện lại.
 - **2026-12-16** — 🎒 **Stock: nhập theo bag, xuất theo pcs** (quy cách "1 bag = 16 pcs" lưu trên từng món, tồn hiện "4 bag + 13 pcs"). ⚠️ **Migration `20261216100000_stock_pack_units.sql` CHƯA chạy trên Supabase** (máy dev không tới được host IPv6); code đã push cần migration này, chưa chạy thì trang Stock lỗi. Đã backup các bảng stock.
 - **2026-12-16** — 📱 **Stock mobile:** thanh tìm kiếm ghim đầu màn hình (debounce 200ms, không phân biệt dấu, gợi ý món ở kho kia), nút nhập/xuất ghim dưới, form dạng bottom sheet, gõ được số lượng đặt hàng, tab Stock trên thanh điều hướng. Popup chi tiết món lớn hơn trên cả desktop và mobile.
 - **2026-12-16** — 📏 **Stock: quản lý đơn vị (thêm/đổi tên/gộp/xoá)**, form sản phẩm chọn đơn vị từ danh sách. Migration `20261216090000_stock_units.sql` đã chạy trên Supabase.

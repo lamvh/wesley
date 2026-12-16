@@ -8,7 +8,15 @@ import { Icon } from "@/components/shared/icons";
 // there on focus, and returns to the first result whenever the search changes.
 // Typing is debounced: the list filters once the user pauses.
 
+//
+// An open phone keyboard leaves room for only a few rows, so while the box has
+// focus <html data-searching> hides the filters here, PhoneActionBar and the
+// portal tab bar.
+
 const DEBOUNCE_MS = 200;
+// Bars return a moment after focus leaves: coming back at once would shift the
+// list under the finger and the tap that took the focus would miss its button.
+const RESTORE_MS = 300;
 
 export function StockSearchToolbar({
   onChange,
@@ -27,7 +35,28 @@ export function StockSearchToolbar({
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const restore = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(restore.current);
+      delete document.documentElement.dataset.searching;
+    },
+    [],
+  );
+
+  function setSearching(on: boolean) {
+    clearTimeout(restore.current);
+    if (on) document.documentElement.dataset.searching = "";
+    else
+      restore.current = setTimeout(() => {
+        // The returning filters would cover the first result; someone already
+        // further down the list keeps their place.
+        const offset = top.current?.getBoundingClientRect().top ?? 0;
+        delete document.documentElement.dataset.searching;
+        if (offset <= 0 && offset > -60) showResults();
+      }, RESTORE_MS);
+  }
 
   function search(next: string, delay: number) {
     setText(next);
@@ -53,7 +82,11 @@ export function StockSearchToolbar({
           <input
             ref={input}
             value={text}
-            onFocus={showResults}
+            onFocus={() => {
+              setSearching(true);
+              showResults();
+            }}
+            onBlur={() => setSearching(false)}
             onChange={(e) => search(e.target.value, DEBOUNCE_MS)}
             // The phone keyboard's Search key just puts the keyboard away.
             onKeyDown={(e) => {
@@ -79,7 +112,7 @@ export function StockSearchToolbar({
             </button>
           )}
         </div>
-        {children}
+        <div className="contents max-[860px]:in-data-searching:hidden">{children}</div>
       </div>
     </>
   );

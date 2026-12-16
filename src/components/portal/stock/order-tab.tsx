@@ -82,7 +82,7 @@ export function OrderTab({
         )}
         {shownCats.map((g) => (
           <section key={g.cat} className="overflow-hidden rounded-2xl border border-line bg-cream-2">
-            <div className="border-b border-line-divider px-5 py-[14px]">
+            <div className={cn("border-b border-line-divider px-5 py-[14px]", query.trim() && "max-sm:hidden")}>
               <h3 className="font-serif text-[18px] font-semibold text-ink">{g.cat}</h3>
             </div>
             {g.items.map((it) => (

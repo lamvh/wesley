@@ -61,7 +61,7 @@ An item may set `pack_size` + `small_unit` ("1 bag = 16 pcs"), edited in `unit-a
 - Changing the size keeps the piece count. Removing it is refused once anything was counted in pieces.
 
 ## Phones
-- `stock-search-toolbar` (Inventory, In/out, Order): the search box and filters stick to the top up to 860px, jump there on focus and filter 200 ms after typing pauses. Search ignores accents and word order (`lib/search-text.ts`). Inventory search also links to matches in the other store.
+- `stock-search-toolbar` (Inventory, In/out, Order): the search box and filters stick to the top up to 860px, jump there on focus and filter 200 ms after typing pauses. Search ignores accents and word order (`lib/search-text.ts`). Inventory search also links to matches in the other store. While the box has focus (`<html data-searching>`) the filters, action bar and portal tab bar are hidden, because an open keyboard leaves only ~370px; they return 300 ms after focus leaves.
 - `phone-action-bar`: Stock in/out, or the order total with "Review order", pinned above the tab bar below 640px. Stock has its own tab in the portal tab bar.
 - Item, provider, in/out and item detail windows are bottom sheets; forms keep Save in view. Order quantities can be typed.
 

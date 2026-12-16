@@ -55,6 +55,7 @@ export function InventoryTab({
   const cat = categories.includes(catFilter) ? catFilter : "All";
 
   const matches = (p: Product) => matchesSearch(query, [p.name, p.note, p.description, providerNameFor(p)]);
+  const filterLabel = [status !== "all" && STATUS_FILTERS.find((f) => f.key === status)!.label, cat !== "All" && cat].filter(Boolean).join(", ");
   const statusTest = STATUS_FILTERS.find((f) => f.key === status)!.test;
   const filtered = products.filter((p) => {
     if (cat !== "All" && p.cat !== cat) return false;
@@ -105,8 +106,23 @@ export function InventoryTab({
 
       <div className={searchResultsCls(query)}>
       {query.trim() && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
-          <span role="status">{filtered.length} found</span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted max-sm:mt-2">
+          <span role="status">
+            {filtered.length} found{filterLabel && ` in ${filterLabel}`}
+          </span>
+          {/* The filters are out of sight while typing on a phone. */}
+          {filterLabel && (
+            <button
+              type="button"
+              onClick={() => {
+                setCatFilter("All");
+                setStatus("all");
+              }}
+              className="cursor-pointer rounded-[9px] bg-navy-tint px-3 py-[7px] font-semibold text-navy"
+            >
+              Search all items
+            </button>
+          )}
           {foundElsewhere > 0 && (
             <button
               type="button"
@@ -122,12 +138,13 @@ export function InventoryTab({
           )}
         </div>
       )}
-      <div className="mt-3 flex flex-col gap-3">
+      <div className={cn("mt-3 flex flex-col gap-3", query.trim() && "max-sm:mt-2 max-sm:gap-2")}>
         {groups.map((g) => (
           <StockGroup
             key={g.cat}
             category={g.cat}
             products={g.items}
+            searching={Boolean(query.trim())}
             providerNameFor={providerNameFor}
             onHistory={(product) => onHistory(product.id)}
             onRecord={onRecord}

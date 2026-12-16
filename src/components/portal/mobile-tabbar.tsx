@@ -56,7 +56,7 @@ export function MobileTabBar({
 
   return (
     <>
-      <nav className="fixed inset-x-0 bottom-0 z-30 hidden items-stretch border-t border-sidebar-border bg-navy-deep px-1 pb-[env(safe-area-inset-bottom)] text-sidebar-idle max-[860px]:flex">
+      <nav className="fixed inset-x-0 bottom-0 z-30 hidden items-stretch border-t border-sidebar-border bg-navy-deep px-1 pb-[env(safe-area-inset-bottom)] text-sidebar-idle max-[860px]:flex max-[860px]:in-data-searching:hidden">
         {tabs.map((item) => {
           const active = isNavActive(pathname, item.href);
           return (
