@@ -49,6 +49,9 @@ Every on-hand change is in the ledger with its actor: stock in, stock out, a new
 ## Item details
 `products.note`, `description` and `link_url` are optional and edited in the item form. `link_url` is the address of the **product photo** (`Product.imageUrl`; http/https only, checked in `saveProduct` and by the DB). `product-image` shows it on the row, in the opened item, while recording and as a live preview in the form; a missing or broken address shows a neutral box. Search covers notes and descriptions.
 
+## Units
+`stock_units` is the managed list (box, bag, bottle…), shared by both stores and unique ignoring case. `units-modal` opens from the **Units** button or the item form; actions live in `lib/actions/stock-units.ts`. Items store the unit's name, so a rename also updates every item using it, and renaming to an existing unit merges the two. A unit in use can't be removed. Past movements keep the wording they were recorded with.
+
 ## Variants & states (client)
 - `store` ∈ {medical, general}; `tab` ∈ {inventory, movements, order, providers}; `cart: Record<productId, qty>`; `orderPlaced`.
 - Item/provider forms: add mode (`editProduct`/`editProvider` = null) vs edit mode (populated).

@@ -20,6 +20,7 @@ The app runs on Supabase (Postgres + Auth + Storage) when its env is set, otherw
 ```bash
 node scripts/db/apply-migration.mts supabase/migrations/20261216000000_init.sql
 node scripts/db/apply-migration.mts supabase/migrations/20261216080000_product_details.sql
+node scripts/db/apply-migration.mts supabase/migrations/20261216090000_stock_units.sql
 node scripts/db/create-super-admin-user.mts   # uses ADMIN_USERNAME / ADMIN_PASSWORD (8+ chars)
 ```
 

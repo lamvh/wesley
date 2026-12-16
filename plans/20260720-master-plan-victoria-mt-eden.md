@@ -132,6 +132,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 📏 **Stock: quản lý đơn vị (thêm/đổi tên/gộp/xoá)**, form sản phẩm chọn đơn vị từ danh sách. Migration `20261216090000_stock_units.sql` đã chạy trên Supabase.
 - **2026-12-16** — 📱 **Stock: tối ưu toàn trang cho mobile + desktop.** Đầu trang gộp gọn, nút nhập/xuất ngay trên từng món, nhật ký đọc được trên điện thoại. Sửa số On hand và tồn đầu kỳ giờ cũng ghi vào nhật ký (trước đây đổi không dấu vết).
 - **2026-12-16** — 🗂️ **Stock: dòng sản phẩm gọn hơn + ghi chú, mô tả, ảnh sản phẩm** (dán link ảnh, hiện ngay trên dòng). Migration `20261216080000_product_details.sql` đã chạy trên Supabase.
 - **2026-12-16** — 🖱️ **Stock → Inventory: bấm cả dòng sản phẩm để mở lịch sử nhập/xuất** (`stock-item-row.tsx`), nút sửa/xoá vẫn riêng.

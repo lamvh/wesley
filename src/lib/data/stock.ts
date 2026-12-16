@@ -86,3 +86,11 @@ export async function getOrders(): Promise<Order[]> {
       productId: l.product_id, name: l.products?.name ?? "", qty: l.qty, unitPrice: Number(l.unit_price) })),
   }));
 }
+
+/** Units an item can be counted in, alphabetical. */
+export async function getStockUnits(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("stock_units").select("name");
+  if (error) throw new Error(`Failed to load units: ${error.message}`);
+  return (data ?? []).map((r) => r.name as string).sort((a, b) => a.localeCompare(b));
+}

@@ -4,6 +4,7 @@
 
 /** Primary key columns; tables not listed use "id". */
 export const PRIMARY_KEYS: Record<string, string[]> = {
+  stock_units: ["name"],
   stock_levels: ["product_id", "building_id"],
   order_lines: ["order_id", "product_id"],
   role_permissions: ["role_id", "module", "action"],

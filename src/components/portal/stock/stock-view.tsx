@@ -11,6 +11,7 @@ import type { RoomDestOption } from "@/lib/stock-dest-options";
 import { OrderTab } from "@/components/portal/stock/order-tab";
 import { ProvidersTab } from "@/components/portal/stock/providers-tab";
 import { StockItemForm } from "@/components/portal/stock/stock-item-form";
+import { UnitsModal } from "@/components/portal/stock/units-modal";
 import { ProviderForm } from "@/components/portal/stock/provider-form";
 import { RecordMovementModal, type RecordMovementStart } from "@/components/portal/stock/record-movement-modal";
 import { ItemHistoryModal } from "@/components/portal/stock/item-history-modal";
@@ -41,11 +42,12 @@ interface StockViewProps {
   products: Product[];
   movements: StockMovement[];
   orders: Order[];
+  units: string[];
   /** Room register for both homes, behind the issue-to picker. */
   roomOptions: RoomDestOption[];
 }
 
-export function StockView({ providers, products: allProducts, movements: allMovements, orders: allOrders, roomOptions }: StockViewProps) {
+export function StockView({ providers, products: allProducts, movements: allMovements, orders: allOrders, units, roomOptions }: StockViewProps) {
   // The screen shows ONE store at a time. Everything below works on the
   // store-scoped `products` / `movements` / `orders`, so each tab, KPI and the
   // order cart only ever see the store on screen.
@@ -84,6 +86,12 @@ export function StockView({ providers, products: allProducts, movements: allMove
   const [itemFormOpen, setItemFormOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [unitsOpen, setUnitsOpen] = useState(false);
+  const unitUsage = useMemo(() => {
+    const usage: Record<string, number> = {};
+    for (const p of allProducts) usage[p.unit] = (usage[p.unit] ?? 0) + 1;
+    return usage;
+  }, [allProducts]);
   const [record, setRecord] = useState<(RecordMovementStart & { seq: number }) | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
@@ -298,14 +306,25 @@ export function StockView({ providers, products: allProducts, movements: allMove
         <div className="max-sm:order-3 max-sm:w-full">
           <StockStoreSwitcher value={store} onChange={switchStore} counts={storeCounts} />
         </div>
+        <div className="ml-auto flex items-center gap-2">
+        {tab === "inventory" && (
+          <button
+            type="button"
+            onClick={() => setUnitsOpen(true)}
+            className="cursor-pointer rounded-[11px] border border-line-soft bg-cream-2 px-4 py-[7px] text-[13.5px] font-semibold text-navy max-sm:px-3"
+          >
+            Units
+          </button>
+        )}
         {HEADER_ACTION_LABEL[tab] && (
           <Button
             onClick={onHeaderAction}
-            className="ml-auto h-auto rounded-[11px] bg-navy px-4 py-2 text-[13.5px] font-semibold text-cream hover:bg-navy/90"
+            className="h-auto rounded-[11px] bg-navy px-4 py-2 text-[13.5px] font-semibold text-cream hover:bg-navy/90"
           >
             {HEADER_ACTION_LABEL[tab]}
           </Button>
         )}
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -382,8 +401,16 @@ export function StockView({ providers, products: allProducts, movements: allMove
       )}
 
       {itemFormOpen && (
-        <StockItemForm product={editProduct} providers={providers} defaultStore={store} onClose={closeItemForm} />
+        <StockItemForm
+          product={editProduct}
+          providers={providers}
+          units={units}
+          unitUsage={unitUsage}
+          defaultStore={store}
+          onClose={closeItemForm}
+        />
       )}
+      {unitsOpen && <UnitsModal units={units} usage={unitUsage} onClose={() => setUnitsOpen(false)} />}
       {providerFormOpen && (
         <ProviderForm provider={editProvider} onClose={closeProviderForm} />
       )}

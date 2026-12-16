@@ -60,6 +60,7 @@ export function seedStock(tables: Map<string, Row[]>, now: string, actorId: stri
     id, building_id: B, name, store: MEDICAL_CATEGORIES.has(category) ? "medical" : "general",
     category, unit, price, provider_id, par,
   })));
+  tables.set("stock_units", [...new Set(PRODUCTS.map(([, , , unit]) => unit))].map((name) => ({ name, created_at: now })));
   tables.set("stock_levels", PRODUCTS.map(([product_id, , , , , , , qty_now]) => ({
     product_id, building_id: B, qty_now, updated_at: now,
   })));

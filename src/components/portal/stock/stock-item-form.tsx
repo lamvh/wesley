@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/components/portal/stock/product-image";
+import { UnitsModal } from "@/components/portal/stock/units-modal";
 import { saveProduct } from "@/lib/actions/stock";
 import type { Product, Provider } from "@/types/domain";
 import { STOCK_STORES, type StockStore } from "@/lib/stock-stores";
@@ -63,11 +64,15 @@ function Field({
 export function StockItemForm({
   product,
   providers,
+  units,
+  unitUsage,
   defaultStore,
   onClose,
 }: {
   product: Product | null;
   providers: Provider[];
+  units: string[];
+  unitUsage: Record<string, number>;
   /** Store a NEW item is filed under: the one currently on screen. */
   defaultStore: StockStore;
   onClose: () => void;
@@ -75,6 +80,8 @@ export function StockItemForm({
   const [state, action, pending] = useActionState(saveProduct, {});
   // Controlled so the photo previews as soon as a link is pasted.
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
+  const [unit, setUnit] = useState(product?.unit ?? "");
+  const [unitsOpen, setUnitsOpen] = useState(false);
   const wasPending = useRef(false);
   const editing = Boolean(product);
 
@@ -87,6 +94,7 @@ export function StockItemForm({
   }, [pending, state.error, onClose]);
 
   return (
+    <>
     <div
       onClick={onClose}
       className="fixed inset-0 z-[200] flex items-center justify-center bg-navy-deep/50 p-6 backdrop-blur-sm"
@@ -144,7 +152,21 @@ export function StockItemForm({
             </label>
           </div>
 
-          <Field label="Unit" name="unit" defaultValue={product?.unit} placeholder="boxes, packs…" />
+          <div className="flex flex-col gap-[6px]">
+            <div className="flex items-center justify-between">
+              <label htmlFor="stock-item-unit" className={labelCls}>Unit</label>
+              <button type="button" onClick={() => setUnitsOpen(true)} className="cursor-pointer text-[12.5px] font-semibold text-navy underline underline-offset-2">
+                Manage units
+              </button>
+            </div>
+            <select id="stock-item-unit" name="unit" value={unit} onChange={(e) => setUnit(e.target.value)} className={fieldCls}>
+              <option value="">No unit</option>
+              {/* Keep the item's own unit selectable even if it left the list. */}
+              {(unit && !units.includes(unit) ? [unit, ...units] : units).map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+          </div>
 
           <div className="grid grid-cols-2 gap-4">
             <Field label="On hand" name="qty" type="number" min="0" defaultValue={product?.qtyNow ?? 0} />
@@ -223,5 +245,14 @@ export function StockItemForm({
         </form>
       </div>
     </div>
+    {unitsOpen && (
+      <UnitsModal
+        units={units}
+        usage={unitUsage}
+        onRenamed={(from, to) => setUnit((current) => (current === from ? to : current))}
+        onClose={() => setUnitsOpen(false)}
+      />
+    )}
+    </>
   );
 }
