@@ -1,61 +1,62 @@
 /**
- * Creates (or updates) the Supabase Auth account for the project owner and sets
- * a temporary password. Role assignment (super_admin) is handled by the seed
- * (app_users), which links to this account by email.
+ * Creates the first super_admin login: a Supabase Auth account plus its linked
+ * app_users row, from ADMIN_USERNAME / ADMIN_PASSWORD (optional ADMIN_EMAIL,
+ * ADMIN_NAME) in .env.local. Run it once, after the init migration. Re-running
+ * resets that account's password to ADMIN_PASSWORD and restores its access.
  *
- * Run: npx tsx scripts/db/create-super-admin-user.mts
+ * Run: node scripts/db/create-super-admin-user.mts
  */
-import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-function readEnv(key: string): string | undefined {
-  const raw = readFileSync(join(root, ".env.local"), "utf8");
-  const line = raw.split("\n").find((l) => l.trim().startsWith(`${key}=`));
-  return line?.slice(line.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "");
+process.loadEnvFile(join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".env.local"));
+
+function required(key: string): string {
+  const value = process.env[key]?.trim();
+  if (!value) throw new Error(`${key} missing in .env.local`);
+  return value;
 }
 
-const url = readEnv("NEXT_PUBLIC_SUPABASE_URL");
-const serviceKey = readEnv("SUPABASE_SERVICE_ROLE_KEY");
-if (!url || !serviceKey) throw new Error("Supabase URL / service role key missing in .env.local");
-
-const EMAIL = "vhlam1997@gmail.com";
-const NAME = "lamvh";
-// Temp password: mixed-case + digits, comfortably above Supabase's policy.
-const PASSWORD = `Wsl-${randomBytes(9).toString("base64url")}9`;
-
 async function main() {
-  const admin = createClient(url!, serviceKey!, { auth: { persistSession: false } });
-
-  const created = await admin.auth.admin.createUser({
-    email: EMAIL,
-    password: PASSWORD,
-    email_confirm: true,
-    user_metadata: { name: NAME },
+  const admin = createClient(required("SUPABASE_URL"), required("SUPABASE_SECRET_KEY"), {
+    auth: { persistSession: false },
   });
-
-  if (created.error) {
-    // Already exists → find and reset password + reconfirm.
-    const list = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    const existing = list.data.users.find((u) => u.email?.toLowerCase() === EMAIL);
-    if (!existing) throw created.error;
-    const upd = await admin.auth.admin.updateUserById(existing.id, {
-      password: PASSWORD,
-      email_confirm: true,
-      user_metadata: { name: NAME },
-    });
-    if (upd.error) throw upd.error;
-    console.log(`Updated existing auth user ${EMAIL}`);
-    console.log(`  id:       ${existing.id}`);
-  } else {
-    console.log(`Created auth user ${EMAIL}`);
-    console.log(`  id:       ${created.data.user?.id}`);
+  const username = required("ADMIN_USERNAME").toLowerCase();
+  const password = required("ADMIN_PASSWORD");
+  if (password.length < 8 || password === "demo1234") {
+    throw new Error("ADMIN_PASSWORD must be 8+ characters and not the demo default");
   }
-  console.log(`  name:     ${NAME}`);
-  console.log(`  password: ${PASSWORD}   ← temporary, change after first sign-in`);
+  const realEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() || null;
+  const name = process.env.ADMIN_NAME?.trim() || username;
+  // Same rule as syntheticAuthEmail() in src/lib/validation/username.ts.
+  const email = realEmail ?? `${username}@no-email.wesley.internal`;
+
+  const existing = await admin.from("app_users").select("auth_id").eq("username", username).maybeSingle();
+  if (existing.error) throw existing.error;
+
+  let authId = existing.data?.auth_id as string | null | undefined;
+  if (authId) {
+    const { error } = await admin.auth.admin.updateUserById(authId, { email, password, email_confirm: true });
+    if (error) throw error;
+  } else {
+    const { data, error } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { name },
+    });
+    if (error) throw error;
+    authId = data.user.id;
+  }
+
+  const { error } = await admin.from("app_users").upsert({
+    auth_id: authId, username, email: realEmail, name, role_id: "super_admin",
+    building_id: "wesley", status: "Active", deleted_at: null,
+  }, { onConflict: "username" });
+  if (error) {
+    // Don't leave a login without an account behind.
+    if (!existing.data?.auth_id) await admin.auth.admin.deleteUser(authId);
+    throw error;
+  }
+  console.log(`super_admin "${username}" is ready on ${new URL(required("SUPABASE_URL")).host}`);
 }
 
 main().catch((e) => {

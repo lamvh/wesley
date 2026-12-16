@@ -1,6 +1,6 @@
 # Demo mode - in-memory mock database (2026-12-11)
 
-Supabase is **disconnected**. The database is moving to **AWS** (not wired yet). Until then the app runs on an in-memory mock DB that starts **empty**, so the product can be demoed end to end.
+Used only when the `SUPABASE_*` env is empty ([supabase-setup.md](supabase-setup.md)). The app then runs on an in-memory mock DB with demo data, so the product can be shown without a database.
 
 ## Login
 
@@ -57,6 +57,6 @@ Screens that were never DB-backed (meal report, activities, family portal, parts
 
 The data (`src/lib/data/*`) and action (`src/lib/actions/*`) layers are **unchanged** - they call the same API. Hidden-screen enforcement moved from middleware to `src/app/portal/layout.tsx` (middleware runs in a separate bundle and can't read the in-memory store).
 
-## Switching to AWS
+## Switching to a real database
 
-Replace the bodies of `src/lib/db/server.ts`, `admin.ts`, `middleware.ts` (and auth in `actions/auth.ts`) with the AWS-backed client/auth; delete `src/lib/db/mock/`. Schema: run `db/init.sql` once on the empty AWS Postgres (`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/init.sql`). `scripts/db/*` still target Supabase and are legacy until ported.
+Set the `SUPABASE_*` env - see [supabase-setup.md](supabase-setup.md). No code change needed.

@@ -1,10 +1,10 @@
 # 03 · Data Model
 
-> **2026-12-14 - Schema = [`db/init.sql`](../db/init.sql)** (single init script for the new AWS Postgres). The 31 incremental `supabase/migrations/*.sql` were removed; migration file names mentioned below are historical.
+> **2026-12-16 - Schema = [`supabase/migrations/20261216000000_init.sql`](../supabase/migrations/20261216000000_init.sql)** (fresh Supabase project, includes RLS). Migration file names mentioned below are the removed pre-2026-12-14 ones, kept as history. Setup: [supabase-setup.md](./supabase-setup.md).
 
 > **2026-12-14:** `products.store` (`medical` | `general`) splits stock into Kho Medical care / Kho General use - see [stock-supplies.md](./features/portal/stock-supplies.md).
 
-> **2026-12-11:** DB-backed readers (`src/lib/data/*`) now hit an empty in-memory mock DB - Supabase disconnected, AWS pending. See [demo-mode-mock-database.md](./demo-mode-mock-database.md).
+> DB-backed readers (`src/lib/data/*`) use Supabase when configured, else the in-memory mock ([demo-mode-mock-database.md](./demo-mode-mock-database.md)).
 
 All screen content comes from `src/lib/mock-data/`. Types in `src/types/domain.ts`. Shapes mirror future Supabase rows so the DB swap touches only this layer. Source data: `.design-src/victoria-all-screens.html` lines 1096–1421.
 

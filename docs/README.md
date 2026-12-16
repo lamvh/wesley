@@ -4,7 +4,7 @@ Frontend build of the **Victoria at Mt Eden** product for Wesley Home & Care - a
 
 **This phase = all screens, static, mock data. Database/auth integrated later.**
 
-> **2026-12-11 - Demo mode:** Supabase disconnected, DB moving to AWS. App runs on an empty in-memory mock DB (login from env `ADMIN_*`, default `admin` / `demo1234`). See [demo-mode-mock-database.md](./demo-mode-mock-database.md).
+> **2026-12-16 - Backend:** Supabase when the `SUPABASE_*` env is set ([supabase-setup.md](./supabase-setup.md)), otherwise an in-memory demo DB ([demo-mode-mock-database.md](./demo-mode-mock-database.md)).
 
 ## Reading order
 
@@ -16,7 +16,8 @@ Frontend build of the **Victoria at Mt Eden** product for Wesley Home & Care - a
 | [03-data-model.md](./03-data-model.md) | Entity interfaces, mock-data layer, future Supabase mapping. |
 | [feature-doc-template.md](./feature-doc-template.md) | Template every feature/screen doc follows. |
 | [screen-registry.md](./screen-registry.md) | Screen code + version (from Claude Design) per route + changelog - the one place to review what changed. |
-| [demo-mode-mock-database.md](./demo-mode-mock-database.md) | **Current backend:** in-memory mock DB (Supabase disconnected, AWS pending), demo login, limits. |
+| [supabase-setup.md](./supabase-setup.md) | **Database:** env, migration, first admin, access rules. |
+| [demo-mode-mock-database.md](./demo-mode-mock-database.md) | Fallback in-memory DB, demo login, limits. |
 | [implementation-guide.md](./implementation-guide.md) | Deferred-phase reference: Supabase/DB + auth setup (not built this phase). |
 
 ## Screen & component docs

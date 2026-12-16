@@ -1,6 +1,6 @@
 // Key metadata the in-memory DB needs to mimic Postgres constraints that the
 // app relies on: upsert targets (primary keys) and unique violations (23505).
-// Mirrors db/init.sql - keep in sync only for tables the app writes.
+// Mirrors supabase/migrations/20261216000000_init.sql - keep in sync only for tables the app writes.
 
 /** Primary key columns; tables not listed use "id". */
 export const PRIMARY_KEYS: Record<string, string[]> = {

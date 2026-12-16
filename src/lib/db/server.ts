@@ -1,14 +1,35 @@
+import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { createMockClient, SESSION_COOKIE } from "@/lib/db/mock/mock-client";
+import { getSupabaseConfig, SESSION_COOKIE_OPTIONS } from "@/lib/db/supabase-config";
 
-// Server-side DB client (Server Components, Route Handlers, Server Actions).
-// DEMO MODE: backed by the in-memory mock DB (src/lib/db/mock) - Supabase is no
-// longer connected and the AWS database isn't wired yet. The session travels
-// in an httpOnly cookie. Cookie writes throw inside Server Components; that's
-// expected and ignored (only actions sign in/out).
-export async function createClient() {
+// Server-side DB client (Server Components, Route Handlers, Server Actions),
+// acting as the signed-in person: row-level security applies. Without Supabase
+// env it is the in-memory demo DB (src/lib/db/mock). Cookie writes throw inside
+// Server Components; that's expected and ignored - middleware refreshes the
+// session on every portal request.
+export async function createClient(): Promise<SupabaseClient> {
   const cookieStore = await cookies();
-  return createMockClient({
+  const config = getSupabaseConfig();
+
+  if (config) {
+    return createServerClient(config.url, config.publishableKey, {
+      cookieOptions: SESSION_COOKIE_OPTIONS,
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+          } catch {
+            // Called from a Server Component - read-only cookies.
+          }
+        },
+      },
+    });
+  }
+
+  const mock = createMockClient({
     get: () => cookieStore.get(SESSION_COOKIE)?.value,
     set: (value) => {
       try {
@@ -19,4 +40,6 @@ export async function createClient() {
       }
     },
   });
+  // The mock implements the subset of supabase-js the app uses.
+  return mock as unknown as SupabaseClient;
 }

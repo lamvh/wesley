@@ -1,9 +1,10 @@
 /**
  * Applies a single SQL migration file against the Supabase Postgres DB.
- * Run: npx tsx scripts/db/apply-migration.mts supabase/migrations/0006_roster_shifts.sql
- * Connects with DIRECT_URL (fallback DATABASE_URL) from .env.local. Migration
- * DDL is written idempotently (create table if not exists / drop policy if
- * exists) so re-running is safe.
+ * Run: node scripts/db/apply-migration.mts supabase/migrations/20261216000000_init.sql
+ * Connects with SUPABASE_DB_URL from .env.local (never the older DIRECT_URL /
+ * DATABASE_URL, which may still point at a previous project).
+ * The init migration is one transaction for an EMPTY database; running it
+ * again fails with "already exists" and changes nothing.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -19,13 +20,13 @@ function readEnv(key: string): string | undefined {
 }
 
 function pgConfig() {
-  const url = readEnv("DIRECT_URL") ?? readEnv("DATABASE_URL");
-  if (!url) throw new Error("DIRECT_URL / DATABASE_URL missing in .env.local");
+  const url = readEnv("SUPABASE_DB_URL");
+  if (!url) throw new Error("SUPABASE_DB_URL missing in .env.local");
   const m = url.match(/^postgres(?:ql)?:\/\/([^:]+):(.*)@([^:/?]+)(?::(\d+))?\/([^?]+)/);
-  if (!m) throw new Error("Could not parse DIRECT_URL / DATABASE_URL");
+  if (!m) throw new Error("Could not parse SUPABASE_DB_URL");
   const [, user, urlPw, host, port, database] = m;
   return {
-    user, password: readEnv("SUPABASE_DB_PASSWORD") ?? urlPw, host,
+    user, password: urlPw, host,
     port: port ? Number(port) : 5432, database, ssl: { rejectUnauthorized: false as const },
   };
 }
@@ -36,7 +37,9 @@ async function main() {
   const path = isAbsolute(rel) ? rel : join(root, rel);
   const ddl = readFileSync(path, "utf8");
 
-  const client = new pg.Client(pgConfig());
+  const config = pgConfig();
+  console.log(`Target: ${config.user} @ ${config.host}:${config.port}`);
+  const client = new pg.Client(config);
   await client.connect();
   try {
     await client.query(ddl);

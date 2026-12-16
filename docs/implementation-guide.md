@@ -5,6 +5,8 @@
 
 ---
 
+> **Env, client và migration thực tế: xem [supabase-setup.md](supabase-setup.md).** Các đoạn code Supabase bên dưới (`src/lib/supabase/*`, `NEXT_PUBLIC_SUPABASE_*`) là hướng dẫn ban đầu, không còn khớp code.
+
 ## 0. Prerequisites
 
 | Tool | Version | Note |
@@ -381,8 +383,8 @@ Trước khi coi phase là xong:
 - `pnpm-workspace.yaml` phải có `packages` (pnpm 9 trên Cloudflare báo `packages field missing or empty` nếu thiếu); `wrangler.jsonc` phải có `previews` (được để rỗng).
 - `name` trong `wrangler.jsonc` phải trùng tên Worker trên dashboard.
 - `@opennextjs/cloudflare` pin `1.20.1` = bản mới nhất còn hỗ trợ Next 16.2.10. Nâng Next thì nâng cùng lúc (xem peer dependency).
-- `ADMIN_*`, `ANTHROPIC_API_KEY`: set trên Cloudflare dashboard cho cả preview; không set thì login mặc định của demo có hiệu lực.
-- Demo DB nằm trong RAM từng isolate: dữ liệu sửa trên Worker có thể mất / không đồng nhất giữa các request (xem [demo-mode-mock-database.md](demo-mode-mock-database.md)).
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_*`, `ANTHROPIC_API_KEY`: set làm **secret runtime** của Worker (`npx wrangler secret put`), không phải Build variables. Không set `SUPABASE_*` thì chạy demo; khi đó thiếu `ADMIN_*` là login demo mặc định có hiệu lực.
+- Khi chạy demo, DB nằm trong RAM từng isolate: dữ liệu có thể mất / không đồng nhất giữa các request (xem [demo-mode-mock-database.md](demo-mode-mock-database.md)).
 
 ---
 

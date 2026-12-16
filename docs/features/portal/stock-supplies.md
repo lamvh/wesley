@@ -8,7 +8,7 @@
 Track inventory, log stock movements, place provider orders, and manage supplier relationships - for the **active building** (`wesley`, constant this phase). Four tabs: **Inventory**, **Stock in/out**, **Place order**, **Providers**.
 
 ## Two stores - Medical care / General use (2026-12-14)
-Stock is split into **Kho Medical care** (Clinical & PPE, Continence, care consumables) and **Kho General use** (Kitchen & Nutrition, Housekeeping, everyday). Each product belongs to exactly one store (`products.store` = `medical` | `general`, schema in `db/init.sql`; constants in `src/lib/stock-stores.ts`).
+Stock is split into **Kho Medical care** (Clinical & PPE, Continence, care consumables) and **Kho General use** (Kitchen & Nutrition, Housekeeping, everyday). Each product belongs to exactly one store (`products.store` = `medical` | `general`, schema in `supabase/migrations/20261216000000_init.sql`; constants in `src/lib/stock-stores.ts`).
 
 - **Store switcher** (`stock-store-switcher.tsx`) sits under the header: two cards showing item count + "n below par" per store. Default = Medical care.
 - The screen shows **one store at a time**: `StockView` scopes `products` → `movements` (by product) → `orders` (lines of this store's products; orders left empty are hidden) before anything renders, so every tab, KPI, picker and the order cart only see the active store.

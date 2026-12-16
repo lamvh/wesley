@@ -1,6 +1,6 @@
 // Demo seed for the rooms / residents screens: 30 rooms (20 Wesley, 10 The
 // Lodge) and 30 residents, one per room, so every room reads Occupied. Values
-// are fictional but shaped like production rows (see db/init.sql).
+// are fictional but shaped like production rows (see supabase/migrations/20261216000000_init.sql).
 import type { Row } from "./mock-store";
 
 // [building, room nums, tier per room (cycled)]

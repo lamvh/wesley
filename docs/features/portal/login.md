@@ -28,8 +28,8 @@ Full-height `cream` screen, centered `max-w-[400px]` column:
 ## Responsive
 Mobile-first by construction (single `400px` column, large tap targets); scales cleanly to desktop centered on `cream`.
 
-## Auth wiring (demo mode - in-memory mock, see [demo-mode-mock-database.md](../../demo-mode-mock-database.md))
-- Clients: `lib/db/server.ts` (RSC/actions), `lib/db/admin.ts` (identifier lookup), `lib/db/middleware.ts` (`updateSession`). Supabase disconnected; AWS pending.
+## Auth wiring (Supabase Auth, see [supabase-setup.md](../../supabase-setup.md); demo mock when env is empty)
+- Clients: `lib/db/server.ts` (RSC/actions, session + RLS), `lib/db/admin.ts` (identifier lookup, secret key), `lib/db/middleware.ts` (`updateSession`: session refresh + guards). Session cookies are httpOnly.
 - `src/middleware.ts` (matcher `/portal/:path*`, `/login` + marketing routes `/`, `/careers`, `/contact`, `/life-here`, `/our-home`, `/our-rooms`): redirects `/portal*` without the session cookie → `/login?next=…`, and bounces signed-in users off `/login`. While the marketing site is hidden (`MARKETING_SITE_ENABLED` off, `src/lib/site-flags.ts`), marketing routes redirect → `/portal` (signed in) or `/login`; "← Back to website" is hidden and "Ask your manager" is plain text. `/today` stays public.
 - Sign-out lives in `PortalTopbar` (server action `signOut()` in `lib/actions/auth.ts` → `/login`).
 - Demo login: env `ADMIN_USERNAME` / `ADMIN_PASSWORD` (default `admin` / `demo1234`). More accounts via Users & access (kept until server restart).

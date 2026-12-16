@@ -1,5 +1,5 @@
 // In-memory ports of the Postgres functions the app calls via .rpc(). Each
-// mirrors its SQL in db/init.sql (comment names the original migration) so the demo
+// mirrors its SQL in supabase/migrations/20261216000000_init.sql (comment names the original migration) so the demo
 // behaves the same; the AWS backend will reimplement these server-side.
 import { getTable, newId, type Row } from "./mock-store";
 import type { MockResult } from "./mock-query-builder";

@@ -30,13 +30,17 @@ Chi tiết từng luồng → xem **Track log** bên dưới. Việc chưa xong 
 > Chỉ liệt kê việc **chưa xong**. Mọi mục đã hoàn thành đã chuyển xuống **Track log**.
 > Migration + verify DB do **bạn tự chạy manual**.
 
-### ⓪ DB chuyển sang AWS — 🟡 đang demo bằng mock (2026-12-11)
+### ⓪ DB: Supabase project mới (`xkyzsiuadbjdedaatngg`) — 🟡 DB đã chạy, chờ deploy code (2026-12-16)
 
-- **Supabase đã ngắt.** App chạy trên mock DB in-memory, gần như **rỗng** (2 home + staff/shift/1 tuần roster + 30 room/30 resident + kho 2 phần demo + 1 tài khoản super_admin cấu hình qua env `ADMIN_*`, mặc định `admin` / `demo1234`). Mất dữ liệu khi restart server. Chi tiết: [demo-mode-mock-database.md](../docs/demo-mode-mock-database.md).
-- [x] **Schema gộp 1 file:** `db/init.sql` (Postgres 14+, bỏ RLS/auth/storage của Supabase) thay cho 31 migration đã xoá (2026-12-14).
-- [ ] Nối AWS DB + auth thật: thay `src/lib/db/{server,admin,middleware}.ts` + `actions/auth.ts`, xoá `src/lib/db/mock/`.
-- [ ] Port `scripts/db/*` (đang trỏ Supabase) hoặc bỏ. Gỡ `@supabase/*` khỏi `package.json` khi xong.
-- Các mục SQL ①/③/④ bên dưới gắn với Supabase cũ → **không còn áp dụng** (migration đã xoá, schema mới = `db/init.sql`).
+- App dùng Supabase khi có env `SUPABASE_*`, chưa có thì chạy mock in-memory như cũ. Hướng AWS đã bỏ. Cách làm: [supabase-setup.md](../docs/supabase-setup.md).
+- [x] **Migration mới từ đầu:** `supabase/migrations/20261216000000_init.sql` (thay `db/init.sql`): 22 bảng, RLS, grants, bucket form, seed tham chiếu.
+- [x] Client/middleware/auth Supabase trong `src/lib/db/`, script migrate + tạo super admin.
+- [x] Migration đã chạy, super admin đã tạo, 3 secret `SUPABASE_*` đã lên Worker `wesley`. Test trên DB thật: login, 19 trang, ghi/đọc/xoá, upload file, chặn người lạ — pass (Next server + Worker local).
+- [ ] Commit + push để Cloudflare deploy code mới (bản đang chạy vẫn là mock), rồi đăng nhập thử trên site thật.
+- [ ] Tắt "Allow new users to sign up" trên Supabase dashboard.
+- [ ] Dữ liệu thật: DB mới đang trống, `supabase/seed/*` viết cho schema cũ.
+- [ ] Port các `scripts/db/*` còn lại (vẫn đọc biến của project cũ).
+- Các mục SQL ①/③/④ bên dưới gắn với Supabase cũ → **không còn áp dụng** (migration đã xoá, schema mới = `supabase/migrations/20261216000000_init.sql`).
 
 ### ① SQL — ⚠️ cần bạn chạy (theo thứ tự)
 
@@ -128,6 +132,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-16** — 🔌 **Nối lại Supabase (project mới), migration viết lại từ đầu.** Env mới, server-only (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`), tên khác hẳn project cũ để không nối nhầm. Không phân quyền theo vai trò (user chốt: 1-2 người, full quyền) — 1 luật RLS: có tài khoản = toàn quyền, không có = không thấy gì. Verify: tsc + eslint sạch, build OK, migration + check RLS pass trên PGlite, smoke test 3 chế độ env. Đã chạy trên Supabase thật, test end-to-end pass. Docs: [supabase-setup.md](../docs/supabase-setup.md).
 - **2026-12-16** — 🐛 **Lỗi deploy Cloudflare `Could not find compiled Open Next config`.** Root cause: `npx wrangler deploy` thấy project OpenNext thì gọi `opennextjs-cloudflare deploy` trước khi chạy `build.command`, nên chưa có `.open-next/`. Fix: đổi Deploy command trên dashboard thành `npx wrangler deploy --config wrangler.jsonc` (⏳ **cần làm tay trên dashboard**); sửa comment `wrangler.jsonc` + docs. Verify local: tái hiện lỗi; lệnh mới build xong, `--dry-run` pass (gzip ~2.2 MB). Chưa deploy thật. Docs: [implementation-guide.md](../docs/implementation-guide.md) §12b.
 - **2026-12-16** — 🐛 **Fix build Cloudflare (`npx wrangler preview`).** Root cause: `pnpm-workspace.yaml` thiếu `packages` (pnpm 9.10 fail ở bước install); sau đó repo chưa có wrangler config / OpenNext adapter. Fix: thêm `packages` + `allowBuilds` thật, `wrangler.jsonc`, `open-next.config.ts`, deps `@opennextjs/cloudflare` + `wrangler`. Verify local: install pnpm 9/10/11, `wrangler preview` với API giả lập, chạy Worker bằng workerd. Chưa verify trên Cloudflare thật (cần push). Docs: [implementation-guide.md](../docs/implementation-guide.md) §12b.
 - **2026-12-14** — 🔒 **Tạm ẩn marketing site, dashboard = trang chủ, bắt buộc login.** Flag `MARKETING_SITE_ENABLED` (`src/lib/site-flags.ts`, env `NEXT_PUBLIC_MARKETING_SITE_ENABLED`, mặc định tắt). Middleware redirect `/` + 5 trang marketing → `/portal` (đã login) / `/login`. Ẩn "View website" (topbar, mobile), "Back to website" + link `/contact` ở login, "Preview page" CMS; logo sidebar → `/portal`. `/today` giữ public. Code marketing giữ nguyên. Verify: curl `/`, `/contact`, `/our-rooms` → 307 `/login` (chưa login) / `/portal` (có cookie); `/today` 200; tsc + eslint sạch.

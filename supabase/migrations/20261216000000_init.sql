@@ -1,28 +1,22 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- Wesley Home & Care - database init (fresh install, single file)
+-- Wesley Home & Care - database init for a NEW, EMPTY Supabase project.
 --
--- Target: plain PostgreSQL 14+ (AWS RDS / Aurora PostgreSQL).
--- Replaces the 31 incremental Supabase migrations (0001-0031, removed
--- 2026-12-14): this is their FINAL state folded into one script. Run once on
--- an EMPTY database:
+-- Run once:  node scripts/db/apply-migration.mts supabase/migrations/20261216000000_init.sql
+-- (or paste into Supabase Studio -> SQL Editor). It is one transaction: if any
+-- statement fails, nothing is applied.
 --
---   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/init.sql
+-- Access model: the app talks to Supabase only from the server, with the
+-- signed-in person's session. Anyone with an account has full access; see the
+-- Security section at the bottom.
 --
--- Dropped vs. the Supabase version (platform-specific, re-do on AWS as needed):
---   - auth.users FK on app_users.auth_id (auth provider not chosen yet)
---   - row-level-security policies + grants to anon/authenticated
---   - storage bucket "form-templates" (form files -> S3; form_templates keeps
---     the object key in file_path)
---
--- Seeds only reference data the app needs to run: roles, the role permission
--- matrix, the two homes and the empty website-content row. No people, rooms,
--- staff or stock - create those in the app.
+-- Seeds only reference data the app needs: roles, the permission matrix, the
+-- two homes and the empty website-content row. Create the first login with
+-- scripts/db/create-super-admin-user.mts; everything else in the app.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 begin;
 
-create extension if not exists citext;
-create extension if not exists pgcrypto;   -- gen_random_uuid()
+create extension if not exists citext with schema extensions;
 
 -- ── Access: roles, permissions, buildings, accounts ─────────────────────────
 
@@ -53,13 +47,13 @@ create table public.buildings (
 );
 
 -- Login is by username (required) or email (optional). auth_id links the row
--- to the identity provider's user id once one is chosen.
+-- to its Supabase Auth account, which holds the password.
 create table public.app_users (
   id             uuid primary key default gen_random_uuid(),
-  auth_id        uuid unique,
-  username       citext unique not null,
+  auth_id        uuid unique references auth.users(id) on delete set null,
+  username       extensions.citext unique not null,
   name           text not null,
-  email          citext unique,
+  email          extensions.citext unique,
   role_id        text not null references public.roles(id),
   building_id    text references public.buildings(id),
   scope          text,
@@ -316,7 +310,7 @@ create table public.form_templates (
                  'Consent','Incident & risk','Medication','HR & staff',
                  'Policy & procedure','Other')),
   description  text,
-  file_path    text not null,               -- object key in file storage
+  file_path    text not null,               -- object key in storage bucket "form-templates"
   file_name    text not null,
   mime_type    text,
   size_bytes   bigint,
@@ -333,7 +327,7 @@ create or replace function public.record_stock_movement(
   p_unit text, p_provider_id text, p_unit_price numeric, p_dests jsonb,
   p_receiver text, p_note text, p_actor_id uuid, p_move_date date
 ) returns public.stock_movements
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 declare v_cur int; v_new int; v_row public.stock_movements;
 begin
   if p_qty is null or p_qty <= 0 then raise exception 'qty must be positive'; end if;
@@ -357,7 +351,7 @@ end $$;
 
 -- Reverse the balance + remove the ledger row.
 create or replace function public.delete_stock_movement(p_id uuid)
-returns void language plpgsql as $$
+returns void language plpgsql set search_path = '' as $$
 declare v public.stock_movements;
 begin
   select * into v from public.stock_movements where id = p_id;
@@ -371,7 +365,7 @@ end $$;
 
 -- Approve once; debit the matching balance (annual vs sick). Idempotent.
 create or replace function public.approve_leave(p_id uuid)
-returns void language plpgsql as $$
+returns void language plpgsql set search_path = '' as $$
 declare v public.leave_requests;
 begin
   select * into v from public.leave_requests where id = p_id for update;
@@ -386,7 +380,7 @@ end $$;
 
 -- Rename a role and every denormalised reference in one transaction.
 create or replace function public.rename_role(p_building text, p_old text, p_new text)
-returns void language plpgsql as $$
+returns void language plpgsql set search_path = '' as $$
 begin
   p_new := btrim(p_new);
   if p_new = '' or p_old = '' then raise exception 'Role name is required'; end if;
@@ -405,9 +399,11 @@ begin
 end $$;
 
 -- Public /today board: today's (Auckland) on-duty rows, preferred name first.
+-- SECURITY DEFINER: the board is anonymous and has no access to the tables; this
+-- exposes only name, role, shift time and building for today.
 create or replace function public.today_on_duty()
 returns table (building_id text, role text, staff_name text, shift_time text)
-language sql stable as $$
+language sql stable security definer set search_path = '' as $$
   select coalesce(st.building_id, rs.building_id) as building_id,
          coalesce(nullif(st.role, ''), s.role) as role,
          coalesce(nullif(s.preferred_name, ''), s.name) as staff_name,
@@ -422,12 +418,56 @@ $$;
 -- Public /today board: today's (Auckland) on-call person per building.
 create or replace function public.today_on_call()
 returns table (building_id text, staff_name text)
-language sql stable as $$
+language sql stable security definer set search_path = '' as $$
   select oc.building_id, coalesce(nullif(s.preferred_name, ''), s.name) as staff_name
   from public.roster_on_call oc
   join public.staff s on s.id = oc.staff_id
   where oc.on_call_date = (now() at time zone 'Pacific/Auckland')::date;
 $$;
+
+-- ── Security ────────────────────────────────────────────────────────────────
+-- One rule: a signed-in person with an app account has full access to
+-- everything. No per-role restrictions. Everyone else gets nothing, except the
+-- public website copy and the /today board.
+
+-- True when the caller has an account that isn't removed or suspended. Checked
+-- instead of just "signed in" so a self-registered login gets no data.
+-- SECURITY DEFINER so the policy on app_users can call it without recursing.
+create or replace function public.has_account()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.app_users u
+    where u.auth_id = (select auth.uid()) and u.deleted_at is null and u.status <> 'Suspended'
+  );
+$$;
+
+do $$
+declare t text;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('create policy full_access on public.%I for all to authenticated
+      using ((select public.has_account())) with check ((select public.has_account()))', t);
+  end loop;
+end $$;
+
+create policy public_read on public.site_content for select to anon using (true);
+
+-- Privileges are explicit instead of relying on project defaults.
+revoke all on all tables in schema public from anon;
+grant select on public.site_content to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated, service_role;
+grant execute on function public.today_on_duty(), public.today_on_call() to anon;
+
+-- Private bucket for the forms library.
+insert into storage.buckets (id, name, public, file_size_limit)
+  values ('form-templates', 'form-templates', false, 10485760);
+create policy form_templates_files on storage.objects for all to authenticated
+  using (bucket_id = 'form-templates' and (select public.has_account()))
+  with check (bucket_id = 'form-templates' and (select public.has_account()));
 
 -- ── Reference data ──────────────────────────────────────────────────────────
 
