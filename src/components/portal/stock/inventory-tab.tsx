@@ -54,7 +54,7 @@ export function InventoryTab({
   // A category picked in one store may not exist in the other.
   const cat = categories.includes(catFilter) ? catFilter : "All";
 
-  const matches = (p: Product) => matchesSearch(query, [p.name, p.note, p.description, providerNameFor(p)]);
+  const matches = (p: Product) => matchesSearch(query, [p.name, p.code, p.note, p.description, providerNameFor(p)]);
   const filterLabel = [status !== "all" && STATUS_FILTERS.find((f) => f.key === status)!.label, cat !== "All" && cat].filter(Boolean).join(", ");
   const statusTest = STATUS_FILTERS.find((f) => f.key === status)!.test;
   const filtered = products.filter((p) => {

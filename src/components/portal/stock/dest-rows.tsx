@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { SearchSelect } from "@/components/portal/stock/search-select";
+import { stockFieldCls } from "@/components/portal/stock/stock-field-classes";
 import type { RoomDestOption } from "@/lib/stock-dest-options";
 import type { MovementDest } from "@/types/domain";
 
@@ -15,9 +16,6 @@ import type { MovementDest } from "@/types/domain";
 // resident together - which is also why a resident can no longer be recorded
 // against the wrong room. Destinations outside the register (the kitchens,
 // laundry) still go in as typed text.
-
-const smallFieldCls =
-  "w-full rounded-[11px] border border-input bg-cream-2 px-3 py-[10px] text-[14px] text-ink outline-none focus:border-navy max-sm:text-[16px]";
 
 export interface DestRow extends MovementDest {
   id: number;
@@ -61,7 +59,7 @@ export function DestRows({
               ariaLabel="Room or destination"
               placeholder="Room, resident or area"
               emptyLabel="Not in the register"
-              className={smallFieldCls}
+              className={stockFieldCls}
               onChange={(value, option) =>
                 onUpdate(
                   d.id,
@@ -79,7 +77,7 @@ export function DestRows({
               onChange={(e) => onUpdate(d.id, { qty: Number(e.target.value) || 0 })}
               placeholder="0"
               aria-label="Quantity"
-              className={cn(smallFieldCls, "text-center")}
+              className={cn(stockFieldCls, "text-center")}
             />
             <button
               type="button"

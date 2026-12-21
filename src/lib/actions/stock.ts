@@ -3,10 +3,12 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { getCurrentUser } from "@/lib/db/current-user";
 import type { MovementDest } from "@/types/domain";
-import { adjustmentNote } from "@/lib/stock-adjustment";
+import { OPENING_STOCK_NOTE } from "@/lib/stock-adjustment";
+import { recordCountCorrection } from "@/lib/stock-count-correction";
+import { adjustStockCount } from "@/lib/actions/stock-adjust";
 import { isWebUrl } from "@/lib/product-link";
 import { toStockStore } from "@/lib/stock-stores";
-import { formatStockQty, unitFactor, wholeUnitFor } from "@/lib/stock-pack";
+import { formatStockQty, unitFactor } from "@/lib/stock-pack";
 
 const BUILDING = "wesley";
 export interface StockFormState { error?: string }
@@ -32,7 +34,7 @@ export async function saveProduct(_p: StockFormState, fd: FormData): Promise<Sto
   // Entered as whole packs plus loose pieces; kept in the smallest unit.
   const counted = num(fd, "qty") * (packSize ?? 1) + (packSize ? num(fd, "qtyLoose") : 0);
   if (!Number.isInteger(counted) || counted < 0) return { error: "On hand must be a whole number, 0 or more." };
-  const fields = { name, store: toStockStore(str(fd, "store")), category: str(fd, "category") || "Other", unit,
+  const fields = { name, code: str(fd, "code") || null, store: toStockStore(str(fd, "store")), category: str(fd, "category") || "Other", unit,
     price: num(fd, "price"), provider_id: str(fd, "provider") || null, par: num(fd, "par"),
     note: str(fd, "note") || null, description: str(fd, "description") || null, link_url: imageUrl || null };
   const supabase = await createClient();
@@ -59,7 +61,11 @@ export async function saveProduct(_p: StockFormState, fd: FormData): Promise<Sto
   }
   const { error } = await supabase.from("products")
     .upsert({ id: pid, building_id: BUILDING, ...fields, pack_size: packSize, small_unit: smallUnit });
-  if (error) return { error: error.message };
+  if (error) {
+    // products_building_code_ci: one code per item in a home.
+    if (error.code === "23505" && error.message.includes("code")) return { error: "Another item already has this code." };
+    return { error: error.message };
+  }
   // On-hand never changes silently: a corrected count goes through the same
   // ledger as stock in/out. Untouched counts are skipped, so a form left open
   // while someone else issues stock can't put the old number back.
@@ -67,20 +73,13 @@ export async function saveProduct(_p: StockFormState, fd: FormData): Promise<Sto
     const { data: lvl, error: le } = await supabase.from("stock_levels")
       .select("qty_now").eq("product_id", pid).eq("building_id", BUILDING).maybeSingle();
     if (le) return { error: le.message };
-    const before = lvl?.qty_now ?? 0;
-    if (counted !== before) {
-      const me = await getCurrentUser();
-      const entered = wholeUnitFor(Math.abs(counted - before), pack);
-      const { error: moveError } = await supabase.rpc("record_stock_movement", {
-        p_product_id: pid, p_building_id: BUILDING, p_direction: counted > before ? "in" : "out",
-        p_qty: Math.abs(counted - before), p_unit: entered.unit || null, p_unit_factor: entered.factor, p_provider_id: null, p_unit_price: null,
-        p_dests: null, p_receiver: null,
-        p_note: id ? adjustmentNote(formatStockQty(before, pack), formatStockQty(counted, pack)) : "Opening stock",
-        p_actor_id: me?.appUser?.id ?? null,
-        p_move_date: new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" }),
-      });
-      if (moveError) return { error: moveError.message };
-    }
+    const me = await getCurrentUser();
+    const correctionError = await recordCountCorrection(supabase, {
+      productId: pid, buildingId: BUILDING, before: lvl?.qty_now ?? 0, counted, pack,
+      note: id ? undefined : OPENING_STOCK_NOTE, actorId: me?.appUser?.id ?? null,
+      moveDate: new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" }),
+    });
+    if (correctionError) return { error: correctionError };
   }
   revalidatePath("/portal/stock");
   return {};
@@ -129,6 +128,8 @@ export async function recordMovement(_p: StockFormState, fd: FormData): Promise<
   const productId = str(fd, "productId");
   const dir = str(fd, "dir");
   if (!productId) return { error: "Choose an item." };
+  // Same window, different job: an adjustment sets the counted balance.
+  if (dir === "adjust") return adjustStockCount(_p, fd);
   if (dir !== "in" && dir !== "out") return { error: "Choose a direction." };
   const me = await getCurrentUser();
   const supabase = await createClient();

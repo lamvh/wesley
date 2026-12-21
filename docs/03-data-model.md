@@ -175,7 +175,7 @@ Real catalogue: `supabase/seed/0009_cliffyhill_stock.sql` (from `scripts/db/emit
 
 ```sql
 providers(id, building_id, name, category, contact_email, phone, lead_time, terms, preferred, color, tint, created_at)
-products(id, building_id, name, store, category, unit, pack_size, small_unit, price, provider_id, par, note, description, link_url, created_at)
+products(id, building_id, name, code, store, category, unit, pack_size, small_unit, price, provider_id, par, note, description, link_url, created_at)
 stock_units(name, created_at)                                        -- managed unit list; products.unit holds the name
 stock_levels(product_id, building_id, qty_now, updated_at)          -- pk (product_id, building_id); on-hand lives HERE, not on products
 stock_movements(id, building_id, product_id, direction 'in'|'out', qty, after_qty, unit, unit_factor,
@@ -185,6 +185,8 @@ order_lines(order_id, product_id, qty, unit_price)                  -- pk (order
 ```
 
 RLS: `{table}_read` (select, authenticated) / `{table}_write` (all, authenticated) on all six tables.
+
+`products.code` = supplier item number from packing slips (USL "Item No."), optional, unique per home ignoring case (`20261221000000_product_code.sql`).
 
 With a pack size (`1 unit = pack_size small_unit`), `qty_now`, `qty`, `after_qty` and `dests[].qty` count **small units**; `unit_factor` is how many of them one entered `unit` was. `par`, `price` and order lines stay per `unit`.
 

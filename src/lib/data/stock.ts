@@ -21,7 +21,7 @@ export async function getProviders(): Promise<Provider[]> {
 export async function getProducts(): Promise<Product[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("products")
-    .select("id,name,store,category,unit,pack_size,small_unit,price,provider_id,par,note,description,link_url,stock_levels(qty_now)")
+    .select("id,name,code,store,category,unit,pack_size,small_unit,price,provider_id,par,note,description,link_url,stock_levels(qty_now)")
     .eq("building_id", BUILDING).order("name");
   if (error) throw new Error(`Failed to load products: ${error.message}`);
   return (data ?? []).map((r) => {
@@ -30,7 +30,7 @@ export async function getProducts(): Promise<Product[]> {
       price: Number(r.price), prov: r.provider_id ?? "", par: r.par,
       qtyNow: lvl?.qty_now ?? 0,
       packSize: r.pack_size ?? undefined, smallUnit: r.small_unit ?? undefined,
-      note: r.note ?? undefined, description: r.description ?? undefined, imageUrl: r.link_url ?? undefined };
+      code: r.code ?? undefined, note: r.note ?? undefined, description: r.description ?? undefined, imageUrl: r.link_url ?? undefined };
   });
 }
 

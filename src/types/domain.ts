@@ -487,6 +487,8 @@ export interface Product {
    *  at all. Par, price and orders are always per `unit`. See lib/stock-pack.ts. */
   packSize?: number;
   smallUnit?: string;
+  /** Supplier's item number from packing slips / invoices (USL "Item No."). */
+  code?: string;
   /** Short remark shown on the inventory row. */
   note?: string;
   /** Longer description, shown when the item is opened. */

@@ -30,6 +30,7 @@ export function StockItemRow({
 }) {
   const { status, pct, swatch } = stockLevel(onHandInPacks(product), product.par);
   const facts = [
+    product.code && `#${product.code}`,
     product.packSize && `1 ${product.unit} = ${product.packSize} ${product.smallUnit}`,
     product.par > 0 && `Par ${product.par}${product.packSize ? ` ${product.unit}` : ""}`,
     product.prov && providerName,

@@ -44,6 +44,8 @@ Chi tiết từng luồng → xem **Track log** bên dưới. Việc chưa xong 
 
 ### ① SQL — ⚠️ cần bạn chạy (theo thứ tự)
 
+- [ ] **`20261221000000_product_code.sql`** (thêm `products.code`). Code app đã đọc cột này → **chạy trước khi chạy dev/deploy**, nếu không trang Stock lỗi. Sau đó: `npx tsx scripts/db/import-usl-packing-slip-ss6213842.mts --apply` để điền code cho 15 món của slip SS6213842 (an toàn chạy lại, không nhập trùng).
+
 | File | Việc | ⚠️ Nếu không chạy |
 |---|---|---|
 | `supabase/migrations/0028_drop_wing_and_care_type.sql` | Bỏ `wing`/`care_type` khỏi `rooms`, `residents`, `staff`; xoá bảng `building_wings`; thêm cột `rooms.tier`. | **`/portal/rooms` và `/portal/residents` sẽ lỗi** — code đã bỏ wing/careType và đọc `rooms.tier`. Break cứng. |
@@ -80,6 +82,7 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 ### ③ Test tay (không tự động verify được)
 
+- [ ] **S-v1.** `/portal/stock` → mở 1 món → **Adjust count (stocktake)** → nhập số đếm khác tồn → chọn lý do → Save count: tồn = số đếm, tab In/out có dòng **Adjusted** với note `Count corrected: … · lý do`; Undo trả lại tồn cũ. Nhập trùng tồn → nút Save bị khoá. Stock out: chip người nhận/phòng hay dùng điền đúng; Stock in: provider chọn sẵn, chip giá điền đúng.
 - [ ] **E-v1.** `/portal/roster` → Export → Single day → Print = **1 trang**; Whole week → Print = **7 trang khác nhau theo thứ**; strip On call đúng tên đã chọn ở grid cho ngày đó.
 - [ ] **E-v6.** `/today` (full-page, không nav/footer) và `/portal/roster` → Export preview hiển thị **giống hệt** (masthead, building header, on-call strip, các band, Kitchen band chung, footer).
 - [ ] **E-v8.** (1) seed 1 staff role Nurse có 1 ca Kitchen → Export + `/today` ca đó nằm band **Kitchen**. (2) seed 1 ca template `building_id='lodge'` → `/today` hiện đúng cột **The Lodge**, khớp export.
@@ -132,6 +135,8 @@ Sinh lại bất cứ lúc nào (sau khi thêm role/module hoặc thêm/bớt sh
 
 Ghi theo ngày, mới nhất trên cùng.
 
+- **2026-12-21** — 📦 **Nhập packing slip USL6050827 / SS6213842 vào Kho Medical** (script `scripts/db/import-usl-packing-slip-ss6213842.mts`, backup `plans/reports/backup-261221-stock-before-usl-SS6213842.json`): 6 món khớp đổi tên theo slip + nhập, 9 món mới `usl-<code>`, Sol-M 60ml thành "1 box = 30 pcs", Grip Lok nhập 12 xuất 1, Cosmopor 5x7.2 chỉ đổi tên (đã nhập 17/12). Thêm cột **`products.code`** (mã USL) + ô Code trong form, tìm theo code. ⚠️ Migration `20261221000000_product_code.sql` **CHƯA chạy** → chạy rồi chạy lại script để điền code (xem ①).
+- **2026-12-21** — 🧮 **Stock: điều chỉnh tồn kho (Adjust count) + gợi ý field hay điền.** Cửa sổ nhập/xuất có thêm chế độ **Adjust count** (và nút "Adjust count (stocktake)" trong popup món): nhập số đếm thực tế (bag + pcs), xem chênh lệch, chọn lý do (Stocktake/Damaged/Expired/Lost…); lưu thành movement "Adjusted" ghi chú `Count corrected: trước → sau · lý do`, tính chênh lệch theo tồn lúc lưu, hoàn tác được. Gợi ý: người nhận hay gặp, phòng hay xuất của món, nhà cung cấp mặc định, giá lần nhập trước / giá catalogue, ghi chú/lý do hay dùng. Không cần migration. `tsc` + eslint sạch; **chưa test tay trên UI** (xem S-v1). Docs: [stock-supplies.md](../docs/features/portal/stock-supplies.md#adjust-count-stocktake-2026-12-21).
 - **2026-12-16** — 🔎 **Stock mobile: kết quả tìm kiếm không còn bị bàn phím che.** Khi đang gõ, bộ lọc, nút nhập/xuất và thanh điều hướng tự ẩn; đóng bàn phím thì hiện lại.
 - **2026-12-16** — 🎒 **Stock: nhập theo bag, xuất theo pcs** (quy cách "1 bag = 16 pcs" lưu trên từng món, tồn hiện "4 bag + 13 pcs"). ⚠️ **Migration `20261216100000_stock_pack_units.sql` CHƯA chạy trên Supabase** (máy dev không tới được host IPv6); code đã push cần migration này, chưa chạy thì trang Stock lỗi. Đã backup các bảng stock.
 - **2026-12-16** — 📱 **Stock mobile:** thanh tìm kiếm ghim đầu màn hình (debounce 200ms, không phân biệt dấu, gợi ý món ở kho kia), nút nhập/xuất ghim dưới, form dạng bottom sheet, gõ được số lượng đặt hàng, tab Stock trên thanh điều hướng. Popup chi tiết món lớn hơn trên cả desktop và mobile.

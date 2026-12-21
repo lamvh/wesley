@@ -6,7 +6,8 @@ import { getItemHistory } from "@/lib/actions/stock";
 import { isAdjustment } from "@/lib/stock-adjustment";
 import { formatStockQty } from "@/lib/stock-pack";
 import { ProductDetails } from "@/components/portal/stock/product-details";
-import type { MovementDir, Product, StockMovement } from "@/types/domain";
+import type { Product, StockMovement } from "@/types/domain";
+import type { RecordMode } from "@/components/portal/stock/record-mode-toggle";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -45,7 +46,7 @@ export function ItemHistoryModal({
   open: boolean;
   product: Product | null;
   providerName: string;
-  onRecord: (product: Product, dir: MovementDir) => void;
+  onRecord: (product: Product, mode: RecordMode) => void;
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
   onClose: () => void;
@@ -144,6 +145,13 @@ export function ItemHistoryModal({
             className="cursor-pointer rounded-[11px] bg-rust py-[14px] text-[15.5px] font-semibold text-cream disabled:cursor-not-allowed disabled:opacity-40"
           >
             − Stock out
+          </button>
+          <button
+            type="button"
+            onClick={() => onRecord(product, "adjust")}
+            className="col-span-2 cursor-pointer rounded-[11px] border border-navy/30 bg-navy-tint py-[11px] text-[14.5px] font-semibold text-navy"
+          >
+            Adjust count (stocktake)
           </button>
         </div>
         <div className="grid grid-cols-2 gap-3 px-4 pt-3 sm:hidden">{manageButtons}</div>

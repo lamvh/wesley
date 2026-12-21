@@ -44,9 +44,32 @@ All actions `revalidatePath("/portal/stock")` on success. RLS: `{table}_read`/`{
 ## Recording stock in/out
 `record-movement-modal` (+ `dest-rows`, `search-select`) opens from the page header (blank item), any inventory row or the opened item (item filled in). It previews the resulting balance, blocks issuing more than is on hand, and "Save & next item" keeps direction and date for the next entry. Bottom sheet on phones.
 
-Every on-hand change is in the ledger with its actor: stock in, stock out, a new item's opening stock, and a count corrected in the item form (shown as "Adjusted", note `Count corrected: 3 → 10`). `saveProduct` never writes `stock_levels` directly, and skips the count when the form's value was not touched.
+Every on-hand change is in the ledger with its actor: stock in, stock out, a new item's opening stock, and a corrected count - from the item form or the **Adjust count** mode below (shown as "Adjusted", note `Count corrected: 3 → 10 · reason`). `saveProduct` never writes `stock_levels` directly, and skips the count when the form's value was not touched. Both corrections go through `recordCountCorrection` (`lib/stock-count-correction.ts`).
+
+## Adjust count (stocktake) (2026-12-21)
+The record window has a third mode, **Adjust count**, next to Stock in / Stock out; the opened item also has an **Adjust count (stocktake)** button. Staff enter what is actually on the shelf (whole packs + loose pieces when the item has a pack size, `adjust-count-fields`), see the difference (`+2 box · recorded as Adjusted`) and pick or type a **Reason** (Stocktake, Damaged, Expired, Lost / missing, plus reasons used before).
+
+- Saved by `adjustStockCount` (`lib/actions/stock-adjust.ts`, reached through `recordMovement` with `dir = adjust`). The difference is taken from the balance **at save time**, not as the window showed it, so stock moved meanwhile is not counted twice. A count equal to on-hand is refused (nothing to adjust).
+- Stored as an ordinary in/out movement noted `Count corrected: before → after · reason` (`lib/stock-adjustment.ts`), so the ledger and item history label it **Adjusted**, it can be undone like any entry, and no schema change was needed.
+- "Save & next item" keeps the mode, so a stocktake can go item by item.
+
+## Suggested values (2026-12-21)
+The record window offers quick-pick chips for fields staff fill again and again, learnt from the ledger (`lib/stock-suggestions.ts`, all stores, newest 1000 movements; most used first, ties to most recent, case-insensitive):
+
+| Field | Suggestions |
+|---|---|
+| Received by (out) | 4 most frequent receivers as chips, up to 6 in type-ahead (`<datalist>`) |
+| Issue to (out) | the item's 4 most frequent destinations; picking one fills the first empty row (matched back to the room register) |
+| Provider (in) | pre-selected: the item's last delivery provider, else its catalogue provider (only if it still exists) |
+| Unit price (in) | `$x last` (last delivery, same unit) and `$y list` (catalogue price, pack unit) |
+| Note (in / out) | the 4 most used notes for that direction (system notes like adjustments and "Opening stock" excluded) |
+| Reason (adjust) | reasons used before, then the defaults, 6 max |
+
+Chips live in `suggestion-chips`; the window is split into `record-mode-toggle`, `record-item-picker`, `stock-in-fields`, `stock-out-fields` (+ `use-dest-rows`), `adjust-count-fields`, `record-movement-footer`.
 
 ## Item details
+`products.code` is the supplier's item number printed on packing slips (USL "Item No.", e.g. `10155`). Edited in the item form ("Code"), shown on the row as `#10155`, and searchable in Inventory and the in/out item picker. One code per item per home.
+
 `products.note`, `description` and `link_url` are optional and edited in the item form. `link_url` is the address of the **product photo** (`Product.imageUrl`; http/https only, checked in `saveProduct` and by the DB). `product-image` shows it on the row, in the opened item, while recording and as a live preview in the form; a missing or broken address shows a neutral box. Search covers notes and descriptions.
 
 ## Units

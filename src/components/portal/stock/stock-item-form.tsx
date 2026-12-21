@@ -138,6 +138,7 @@ export function StockItemForm({
             required
             placeholder="e.g. Nitrile gloves (M)"
           />
+          <Field label="Code" name="code" defaultValue={product?.code} placeholder="Supplier item no., e.g. 10155" />
 
           <div className="grid grid-cols-2 gap-4">
             <label className="flex flex-col gap-[6px]">

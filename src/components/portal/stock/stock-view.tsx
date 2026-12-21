@@ -15,11 +15,11 @@ import { ProvidersTab } from "@/components/portal/stock/providers-tab";
 import { StockItemForm } from "@/components/portal/stock/stock-item-form";
 import { UnitsModal } from "@/components/portal/stock/units-modal";
 import { ProviderForm } from "@/components/portal/stock/provider-form";
-import { RecordMovementModal, type RecordMovementStart } from "@/components/portal/stock/record-movement-modal";
+import { RecordMovementModal, type RecordMode, type RecordMovementStart } from "@/components/portal/stock/record-movement-modal";
 import { ItemHistoryModal } from "@/components/portal/stock/item-history-modal";
 import { ConfirmDeleteModal } from "@/components/portal/stock/confirm-delete-modal";
 import type { OrderCategory, OrderRow, CartGroup, CartLine } from "@/components/portal/stock/order-tab";
-import type { MovementDir, Provider, Product, StockMovement, Order } from "@/types/domain";
+import type { Provider, Product, StockMovement, Order } from "@/types/domain";
 import { StockStoreSwitcher } from "@/components/portal/stock/stock-store-switcher";
 import { DEFAULT_STOCK_STORE, STOCK_STORES, type StockStore } from "@/lib/stock-stores";
 
@@ -248,7 +248,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
     setRecord((prev) => ({ ...start, seq: (prev?.seq ?? 0) + 1 }));
   }
 
-  function recordFor(product: Product, dir: MovementDir) {
+  function recordFor(product: Product, dir: RecordMode) {
     setHistoryProduct(null);
     openRecord({ dir, productId: product.id });
   }
@@ -437,6 +437,7 @@ export function StockView({ providers, products: allProducts, movements: allMove
           start={record}
           products={products}
           providers={providers}
+          movements={allMovements}
           roomOptions={roomOptions}
           onNext={openRecord}
           onClose={() => setRecord(null)}
